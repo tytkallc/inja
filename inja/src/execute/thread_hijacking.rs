@@ -41,7 +41,7 @@ impl Executor for ThreadHijackExecutor {
 fn build_shcode(
     payload: PreparedPayload,
     original_rip: u64,
-) -> crate::Result<Vec<u8>> {
+) -> crate::Result<crate::Shellcode> {
     let mut ops = dynasmrt::x64::Assembler::new()?;
 
     dynasm!(ops

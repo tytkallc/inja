@@ -37,7 +37,7 @@ impl LdrpLoadDll {
         Ok(Self { ldrp_load_addr, dll_path: dll_path_str.to_string() })
     }
 
-    fn shellcode(&self, process: &mut RemoteProcess) -> crate::Result<Vec<u8>> {
+    fn shellcode(&self, process: &mut RemoteProcess) -> crate::Result<crate::Shellcode> {
         let dll_path_mem_alloc = process.write_wide_string(&self.dll_path)?;
 
         let dll_path_wide = to_wide(&self.dll_path);

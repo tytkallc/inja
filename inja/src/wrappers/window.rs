@@ -16,7 +16,9 @@ pub struct RemoteHook {
 impl Drop for RemoteHook {
     fn drop(&mut self) {
         unsafe {
-            let _ = UnhookWindowsHookEx(self.hook);
+            if let Err(e) = UnhookWindowsHookEx(self.hook) {
+                eprintln!("UnhookWindowsHookEx failed for hook {:?}, error: {}", self.hook, e);
+            }
         }
     }
 }

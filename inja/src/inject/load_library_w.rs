@@ -28,7 +28,7 @@ impl LoadLibraryW {
     fn shellcode(
         &self,
         process: &mut RemoteProcess,
-    ) -> crate::Result<Vec<u8>> {
+    ) -> crate::Result<crate::Shellcode> {
         let dll_path_alloc = process.write_wide_string(&self.dll_path)?;
 
         let mut ops: dynasmrt::Assembler<dynasmrt::x64::X64Relocation> =

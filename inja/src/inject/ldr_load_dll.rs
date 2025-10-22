@@ -28,7 +28,7 @@ impl LdrLoadDll {
     fn shellcode(
         &self,
         process: &mut RemoteProcess,
-    ) -> crate::Result<Vec<u8>> {
+    ) -> crate::Result<crate::Shellcode> {
         let dll_path_mem_alloc = process.write_wide_string(&self.dll_path)?;
 
         let dll_path_wide = to_wide(&self.dll_path);

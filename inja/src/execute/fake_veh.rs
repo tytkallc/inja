@@ -190,7 +190,7 @@ fn build_shcode(
     payload: PreparedPayload,
     fake_entry_addr: u64,
     list_head_addr: u64,
-) -> Result<Vec<u8>> {
+) -> Result<crate::Shellcode> {
     let mut ops: dynasmrt::Assembler<dynasmrt::x64::X64Relocation> =
         dynasmrt::x64::Assembler::new()?;
 
