@@ -1,6 +1,10 @@
-# inja
+<p align="center">
+  <img src="rsc/inja.ico" alt="Project icon" width="256">
+</p>
 
-A Windows DLL injector written in Rust.
+<h1 align="center">inja</h1>
+
+<p align="center">Windows DLL injector written in Rust.</p>
 
 ## License
 
