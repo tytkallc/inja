@@ -2,6 +2,7 @@
 name = "inja"
 version = "0.1.0"
 edition = "2024"
+license = "MIT OR Apache-2.0"
 
 [[bin]]
 name = "inja"
@@ -31,3 +32,6 @@ windows = {version = "0.62", features = ["Win32", "Wdk",
 "Wdk_System_Threading",
 "Wdk_System_SystemServices"
 ]}
+
+[build-dependencies]
+embed-resource = "3"
