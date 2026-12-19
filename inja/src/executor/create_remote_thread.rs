@@ -2,23 +2,23 @@ use std::time::Duration;
 
 use windows::Win32::System::Threading::CreateRemoteThread;
 
-use crate::wrappers::{
-    AllocatedMemory, HandleWrapper as _, RemoteProcess, RemoteThread
-};
+use crate::{payload::{Payload}, wrappers::{
+    HandleWrapper as _, RemoteProcess, RemoteThread
+}};
 
-use super::ExecutionMethod;
+use super::Executor;
 
 type CreateRemoteThreadFunc = unsafe extern "system" fn(*mut std::ffi::c_void) -> u32;
 
 pub(super) struct CreateRemoteThreadExecutor;
 
-impl ExecutionMethod for CreateRemoteThreadExecutor {
+impl Executor for CreateRemoteThreadExecutor {
     fn execute(
-        remote_process: &RemoteProcess,
-        inject_func_addr: usize,
-        dll_path_mem_alloc: &AllocatedMemory,
+        remote_process: &mut RemoteProcess,
+        payload: Box<dyn Payload>
     ) -> Result<(), Box<dyn std::error::Error>> {
-        let injecton_func: CreateRemoteThreadFunc = unsafe { std::mem::transmute(inject_func_addr) };
+        let prepared_payload = payload.prepare(remote_process)?;
+        let injecton_func: CreateRemoteThreadFunc = unsafe { std::mem::transmute(prepared_payload.consume()) };
 
         let remote_thread = RemoteThread::from(
             unsafe {
@@ -27,7 +27,7 @@ impl ExecutionMethod for CreateRemoteThreadExecutor {
                     None,
                     0,
                     Some(injecton_func),
-                    Some(dll_path_mem_alloc.as_ptr()),
+                    None,
                     0,
                     None
                 )

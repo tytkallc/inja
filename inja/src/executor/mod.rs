@@ -1,4 +1,4 @@
-use crate::wrappers::{AllocatedMemory, RemoteProcess};
+use crate::{payload::Payload, wrappers::RemoteProcess};
 
 mod create_remote_thread;
 mod nt_create_thread_ex;
@@ -15,71 +15,45 @@ use thread_hijacking::ThreadHijackingExecutor;
 use kernel_callback_table::KernelCallbackTableExecutor;
 use queue_user_apc::QueueUserAPCExecutor;
 use fake_veh::FakeVeh;
-use crate::ExecutionStrategy;
+use crate::ExecutionMethod;
 
-pub trait ExecutionMethod {
+pub trait Executor {
     fn execute(
-        remote_process: &RemoteProcess,
-        inject_func_addr: usize,
-        dll_path_mem_alloc: &AllocatedMemory,
+        remote_process: &mut RemoteProcess,
+        payload: Box<dyn Payload>
     ) -> Result<(), Box<dyn std::error::Error>>;
 }
 
-pub struct Executor<'a> {
-    remote_process: &'a RemoteProcess,
-    inject_func_addr: usize,
-    dll_path_mem_alloc: &'a AllocatedMemory,
-}
-
-impl Executor<'_> {
-    pub fn new<'a>(
-        remote_process: &'a RemoteProcess,
-        inject_func_addr: usize,
-        dll_path_mem_alloc: &'a AllocatedMemory,
-    ) -> Executor<'a> {
-        Executor {
-            remote_process,
-            inject_func_addr,
-            dll_path_mem_alloc,
-        }
-    }
-
-    pub fn execute(&self, shellcode_execution_method: ExecutionStrategy) -> Result<(), Box<dyn std::error::Error>> {
-        match shellcode_execution_method {
-            ExecutionStrategy::CreateRemoteThread => CreateRemoteThreadExecutor::execute(
-                self.remote_process,
-                self.inject_func_addr,
-                self.dll_path_mem_alloc,
+impl ExecutionMethod {
+    pub fn execute(&self, process: &mut RemoteProcess, payload: Box<dyn Payload>) -> Result<(), Box<dyn std::error::Error>> {
+        match self {
+            ExecutionMethod::CreateRemoteThread => CreateRemoteThreadExecutor::execute(
+                process,
+                payload
             ),
-            ExecutionStrategy::NtCreateThreadEx => NtCreateThreadExExecutor::execute(
-                self.remote_process,
-                self.inject_func_addr,
-                self.dll_path_mem_alloc,
+            ExecutionMethod::NtCreateThreadEx => NtCreateThreadExExecutor::execute(
+                process,
+                payload
             ),
-            ExecutionStrategy::ThreadHijacking => ThreadHijackingExecutor::execute(
-                self.remote_process,
-                self.inject_func_addr,
-                self.dll_path_mem_alloc,
+            ExecutionMethod::ThreadHijacking => ThreadHijackingExecutor::execute(
+                process,
+                payload
             ),
-            ExecutionStrategy::SetWindowsHookEx => SetWindowsHookExExecutor::execute(
-                self.remote_process,
-                self.inject_func_addr,
-                self.dll_path_mem_alloc,
+            ExecutionMethod::SetWindowsHookEx => SetWindowsHookExExecutor::execute(
+                process,
+                payload
             ),
-            ExecutionStrategy::KernelCallbackTable => KernelCallbackTableExecutor::execute(
-                self.remote_process,
-                self.inject_func_addr,
-                self.dll_path_mem_alloc,
+            ExecutionMethod::KernelCallbackTable => KernelCallbackTableExecutor::execute(
+                process,
+                payload
             ),
-            ExecutionStrategy::QueueUserAPC => QueueUserAPCExecutor::execute(
-                self.remote_process,
-                self.inject_func_addr,
-                self.dll_path_mem_alloc,
+            ExecutionMethod::QueueUserAPC => QueueUserAPCExecutor::execute(
+                process,
+                payload
             ),
-            ExecutionStrategy::FakeVeh => FakeVeh::execute(
-                self.remote_process,
-                self.inject_func_addr,
-                self.dll_path_mem_alloc,
+            ExecutionMethod::FakeVeh => FakeVeh::execute(
+                process,
+                payload
             ),
         }
     }

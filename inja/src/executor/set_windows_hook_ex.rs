@@ -1,33 +1,24 @@
 use std::thread::sleep;
 
-use dynasmrt::{dynasm, DynasmApi};
 use windows::{Win32::{Foundation::WPARAM, UI::{Input::KeyboardAndMouse::VK_SPACE, WindowsAndMessaging::{WH_CALLWNDPROC, WM_KEYDOWN, WM_KEYUP}}}};
 
-use crate::wrappers::{
-    AllocatedMemory, HandleWrapper as _, Hook, LocalModule, RemoteAllocator as _, RemoteProcess
-};
-use super::ExecutionMethod;
+use crate::{payload::Payload, wrappers::{
+    HandleWrapper as _, Hook, LocalModule, RemoteProcess
+}};
+use super::Executor;
 
 pub(super) struct SetWindowsHookExExecutor;
 
-impl ExecutionMethod for SetWindowsHookExExecutor {
+impl Executor for SetWindowsHookExExecutor {
     fn execute(
-        remote_process: &RemoteProcess,
-        inject_func_addr: usize,
-        dll_path_mem_alloc: &AllocatedMemory,
+        remote_process: &mut RemoteProcess,
+        payload: Box<dyn Payload>,
     ) -> Result<(), Box<dyn std::error::Error>> {
-        let stub = build_shcode(
-            dll_path_mem_alloc.as_ptr() as u64,
-            inject_func_addr as u64,
-        )?;
-
-        let shellcode_mem = remote_process.alloc(stub.len(), true)?;
-        shellcode_mem.write(&stub)?;
-
         let windows = remote_process.get_windows()?;
         println!("Found {} windows in target process", windows.len());
 
-        let remote_hook: Hook = unsafe { std::mem::transmute(shellcode_mem.as_ptr()) };
+        let prepared_payload = payload.prepare(remote_process)?;
+        let remote_hook: Hook = unsafe { std::mem::transmute(prepared_payload.consume()) };
         let module = LocalModule::from_name("user32.dll")?;
 
         for window in &windows {
@@ -51,30 +42,4 @@ impl ExecutionMethod for SetWindowsHookExExecutor {
 
         Ok(())
     }
-}
-
-fn build_shcode(
-    dll_path_ptr: u64,
-    inject_func_ptr: u64,
-) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
-    let mut ops: dynasmrt::Assembler<dynasmrt::x64::X64Relocation> = dynasmrt::x64::Assembler::new()?;
-
-    dynasm!(ops
-        ; .arch x64
-        ; sub rsp, 0x28
-
-        ; mov rcx, QWORD dll_path_ptr as i64  // inject
-        ; mov rax, QWORD inject_func_ptr as i64
-        ; call rax
-
-        ; add rsp, 0x28
-
-        ; xor rax, rax // return 0 from a hooked function
-
-        ; ret
-    );
-
-    let buf = ops.finalize().unwrap();
-    println!("{:#04X?}, length: {}", buf.to_vec(), buf.to_vec().len());
-    Ok(buf.to_vec())
 }

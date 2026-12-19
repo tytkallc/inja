@@ -1,18 +1,17 @@
 use dynasmrt::{dynasm, DynasmApi};
 
-use crate::wrappers::{
-    AllocatedMemory, RemoteAllocator as _, RemoteProcess
-};
+use crate::{payload::{Payload, PreparedPayload}, wrappers::{
+    RemoteAllocator as _, RemoteProcess
+}};
 
-use super::ExecutionMethod;
+use super::Executor;
 
 pub(super) struct ThreadHijackingExecutor;
 
-impl ExecutionMethod for ThreadHijackingExecutor {
+impl Executor for ThreadHijackingExecutor {
     fn execute(
-        remote_process: &RemoteProcess,
-        inject_func_addr: usize,
-        dll_path_mem_alloc: &AllocatedMemory,
+        remote_process: &mut RemoteProcess,
+        payload: Box<dyn Payload>
     ) -> Result<(), Box<dyn std::error::Error>> {
         let mut threads = remote_process.get_threads()?; // todo: look for a better thread
         println!("Found {} threads", threads.len());
@@ -21,8 +20,7 @@ impl ExecutionMethod for ThreadHijackingExecutor {
 
         let mut context = remote_thread.get_context()?;
         let stub = build_shcode(
-            dll_path_mem_alloc.as_ptr() as u64,
-            inject_func_addr as u64,
+            payload.prepare(remote_process)?,
             context.get().Rip
         )?;
 
@@ -43,8 +41,7 @@ impl ExecutionMethod for ThreadHijackingExecutor {
 }
 
 fn build_shcode(
-    dll_path_ptr: u64,
-    inject_func_ptr: u64,
+    payload: PreparedPayload,
     original_rip: u64
 ) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     let mut ops = dynasmrt::x64::Assembler::new()?;
@@ -89,8 +86,7 @@ fn build_shcode(
         ; movaps [rsp+0x60], xmm4
         ; movaps [rsp+0x70], xmm5
 
-        ; mov rcx, QWORD dll_path_ptr as i64  // addr of dll being injected; first and only arg to inject_func_ptr call
-        ; mov rax, QWORD inject_func_ptr as i64
+        ; mov rax, QWORD payload.consume() as i64
         ; call rax
 
         ; movaps xmm0, [rsp+0x20] // restore xmm's

@@ -3,6 +3,7 @@ mod executor;
 mod utils;
 mod wrappers;
 mod symbols;
+mod payload;
 
 use core::fmt;
 use std::{path::PathBuf, process::exit};
@@ -26,13 +27,13 @@ struct Args {
         short = 'e',
         long = "exec",
         value_parser,
-        default_value_t = ExecutionStrategy::CreateRemoteThread
+        default_value_t = ExecutionMethod::CreateRemoteThread
     )]
-    execution_method: ExecutionStrategy,
+    execution_method: ExecutionMethod,
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
-pub enum ExecutionStrategy {
+pub enum ExecutionMethod {
     #[clap(name = "remote-thread")]
     CreateRemoteThread,
     #[clap(name = "nt-thread")]
@@ -49,16 +50,16 @@ pub enum ExecutionStrategy {
     FakeVeh,
 }
 
-impl fmt::Display for ExecutionStrategy {
+impl fmt::Display for ExecutionMethod {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
-            ExecutionStrategy::CreateRemoteThread => write!(f, "remote-thread"),
-            ExecutionStrategy::NtCreateThreadEx => write!(f, "nt-thread"),
-            ExecutionStrategy::ThreadHijacking => write!(f, "hijack"),
-            ExecutionStrategy::SetWindowsHookEx => write!(f, "hook"),
-            ExecutionStrategy::KernelCallbackTable => write!(f, "kct"),
-            ExecutionStrategy::QueueUserAPC => write!(f, "apc"),
-            ExecutionStrategy::FakeVeh => write!(f, "veh"),
+            ExecutionMethod::CreateRemoteThread => write!(f, "remote-thread"),
+            ExecutionMethod::NtCreateThreadEx => write!(f, "nt-thread"),
+            ExecutionMethod::ThreadHijacking => write!(f, "hijack"),
+            ExecutionMethod::SetWindowsHookEx => write!(f, "hook"),
+            ExecutionMethod::KernelCallbackTable => write!(f, "kct"),
+            ExecutionMethod::QueueUserAPC => write!(f, "apc"),
+            ExecutionMethod::FakeVeh => write!(f, "veh"),
         }
     }
 }
@@ -74,7 +75,7 @@ fn main() {
         }
     };
 
-    let injector = match Injector::new(&args.process_name) {
+    let mut injector = match Injector::new(&args.process_name) {
         Ok(inj) => inj,
         Err(e) => {
             eprintln!("Error finding process '{}': {}", args.process_name, e);
@@ -89,7 +90,7 @@ fn main() {
         args.execution_method
     );
 
-    if let Err(e) = injector.inject(&absolute_dll_path, args.execution_method) {
+    if let Err(e) = injector.inject(&absolute_dll_path, payload::InjectionMethod::LoadLibraryW, args.execution_method) {
         eprintln!("Injection failed: {e}");
         exit(1);
     }

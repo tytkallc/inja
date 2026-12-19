@@ -2,11 +2,11 @@ use std::{ffi::{c_void}, ptr, time::Duration};
 
 use windows::{Wdk::Foundation::OBJECT_ATTRIBUTES, Win32::{Foundation::{NTSTATUS}, System::Threading::{THREAD_ALL_ACCESS}}};
 
-use crate::wrappers::{
-    AllocatedMemory, HandleWrapper as _, LocalModule, Module as _, RemoteProcess, RemoteThread
-};
+use crate::{payload::Payload, wrappers::{
+    HandleWrapper as _, LocalModule, Module as _, RemoteProcess, RemoteThread
+}};
 
-use super::ExecutionMethod;
+use super::Executor;
 
 pub type NtCreateThreadEx = unsafe extern "system" fn(
     thread_handle: *mut *mut c_void,
@@ -25,11 +25,10 @@ pub type NtCreateThreadEx = unsafe extern "system" fn(
 
 pub(super) struct NtCreateThreadExExecutor;
 
-impl ExecutionMethod for NtCreateThreadExExecutor {
+impl Executor for NtCreateThreadExExecutor {
     fn execute(
-        remote_process: &RemoteProcess,
-        inject_func_addr: usize,
-        dll_path_mem_alloc: &AllocatedMemory,
+        remote_process: &mut RemoteProcess,
+        payload: Box<dyn Payload>
     ) -> Result<(), Box<dyn std::error::Error>> {
         let ntdll = LocalModule::from_name("ntdll.dll")?;
         let address = ntdll.get_func_addr("NtCreateThreadEx")?;
@@ -39,8 +38,7 @@ impl ExecutionMethod for NtCreateThreadExExecutor {
         let thread_handle_ptr = &mut remote_thread.handle_mut().0 as *mut _;
 
         let process_handle_ptr = remote_process.handle().0;
-
-        let start_routine = inject_func_addr as *mut c_void;
+        let prepared_payload = payload.prepare(remote_process)?;
 
         let ntstatus = unsafe {
             create_thread_ex_func(
@@ -48,8 +46,8 @@ impl ExecutionMethod for NtCreateThreadExExecutor {
             THREAD_ALL_ACCESS.0,
             ptr::null_mut(),
             process_handle_ptr,
-            start_routine,
-            dll_path_mem_alloc.as_ptr(),
+            prepared_payload.consume(),
+            std::ptr::null_mut(),
             0,
             0,
             0,

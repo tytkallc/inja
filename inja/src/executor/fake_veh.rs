@@ -4,18 +4,15 @@ use windows::{Wdk::System::Threading::ProcessBasicInformation, Win32::{Foundatio
 
 use dynasmrt::{dynasm, DynasmApi, DynasmLabelApi};
 use crate::{
-    executor::ExecutionMethod,
-    symbols::SymbolHandler,
-    wrappers::{RtlVectoredHandlerList, AllocatedMemory, CrossProcessFlags, Module, Peb, RtlVectoredExceptionEntry, RemoteAllocator as _, RemoteProcess}
+    executor::Executor, payload::{Payload, PreparedPayload}, symbols::SymbolHandler, wrappers::{CrossProcessFlags, Module, Peb, RemoteAllocator as _, RemoteProcess, RtlVectoredExceptionEntry, RtlVectoredHandlerList}
 };
 
 pub struct FakeVeh;
 
-impl ExecutionMethod for FakeVeh {
+impl Executor for FakeVeh {
     fn execute(
-        remote_process: &RemoteProcess,
-        inject_func_addr: usize,
-        dll_path_mem_alloc: &AllocatedMemory,
+        remote_process: &mut RemoteProcess,
+        payload: Box<dyn Payload>
     ) -> Result<(), Box<dyn std::error::Error>> {
         let symbol_handler = SymbolHandler::new(remote_process)?;
         let remote_module = remote_process.get_module("ntdll.dll")?;
@@ -23,6 +20,10 @@ impl ExecutionMethod for FakeVeh {
             &remote_module,
             "LdrpVectorHandlerList",
         )?;
+
+        // so borrow checker doesn't bark
+        // i know how this looks, i know...
+        drop(symbol_handler);
 
         let was_using_veh = remote_process.is_using_veh()?;
 
@@ -45,8 +46,7 @@ impl ExecutionMethod for FakeVeh {
         let flag_offset = offset_of!(RtlVectoredExceptionEntry, flag);
 
         let stub = build_shcode(
-            inject_func_addr as u64,
-            dll_path_mem_alloc.as_ptr() as u64,
+            payload.prepare(remote_process)?,
             fake_veh_addr as u64,
             list_head_addr as u64
         )?;
@@ -71,7 +71,7 @@ impl ExecutionMethod for FakeVeh {
         
         // we write ONLY the pointer (to a struct) value (usize), not a struct!
         let list_head_flink_addr = list_head_addr + offset_of!(LIST_ENTRY, Flink);
-        let list_head_old_prot = remote_process.set_protection(
+        let _list_head_old_prot = remote_process.set_protection(
             list_head_flink_addr as *mut c_void,
             std::mem::size_of::<usize>(),
             PAGE_READWRITE
@@ -88,7 +88,7 @@ impl ExecutionMethod for FakeVeh {
 
             let old_first_blink_addr = (old_first_entry_ptr as usize + offset_of!(LIST_ENTRY, Blink)) as *mut c_void;
             
-            let old_first_old_prot = remote_process.set_protection(
+            let _old_first_old_prot = remote_process.set_protection(
                 old_first_blink_addr,
                 std::mem::size_of::<usize>(),
                 PAGE_READWRITE
@@ -149,8 +149,7 @@ impl ExecutionMethod for FakeVeh {
 }
 
 fn build_shcode(
-    inject_func_ptr: u64,
-    dll_path_ptr: u64,
+    payload: PreparedPayload,
     fake_entry_addr: u64,
     list_head_addr: u64,
 ) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
@@ -198,8 +197,7 @@ fn build_shcode(
         ; ->no_cleanup:
         // call DLL load pRoutine (LoadLibrary/LdrLoadDll...)
         ; sub   rsp, 0x28
-        ; mov   rcx, QWORD dll_path_ptr as i64    //; arg1: dll_path_ptr
-        ; mov   rax, QWORD inject_func_ptr as i64 //; fn to call: inject_func_ptr (LoadLibrary)
+        ; mov   rax, QWORD payload.consume() as i64
         ; call  rax
         ; add   rsp, 0x28
 
