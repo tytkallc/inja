@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="rsc/inja.ico" alt="Project icon" width="256">
+  <img src="inja/rsc/inja.ico" alt="Project icon" width="256">
 </p>
 
 <h1 align="center">inja</h1>
