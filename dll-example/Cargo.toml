@@ -1,0 +1,19 @@
+[package]
+name = "dll-example"
+version = "0.1.0"
+edition = "2024"
+authors = [
+    "gdziewon <116833445+gdziewon@users.noreply.github.com>",
+    "mikoreal <32268439+mikoreal@users.noreply.github.com>"
+]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+windows = {workspace = true, features = [
+    "Win32_System_SystemServices", # DLL_* reasons
+    "Win32_System_Threading", # CreateThread
+    "Win32_UI_WindowsAndMessaging", # MessageBoxW
+    "Win32_System_LibraryLoader" # FreeLibraryAndExitThread
+]}

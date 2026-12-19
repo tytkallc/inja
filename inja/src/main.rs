@@ -17,6 +17,11 @@ struct Args {
 
     process_name: String,
 
+    // TODO: add example flag support
+    // path not needed if we running embedded example dll
+    // #[arg(long, conflicts_with = "dll_path")]
+    // example: bool,
+
     #[clap(
         short = 'e',
         long = "exec",
