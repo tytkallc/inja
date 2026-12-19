@@ -2,6 +2,10 @@
 name = "dll-example"
 version = "0.1.0"
 edition = "2024"
+authors = [
+    "gdziewon <116833445+gdziewon@users.noreply.github.com>",
+    "mikoreal <32268439+mikoreal@users.noreply.github.com>"
+]
 
 [lib]
 crate-type = ["cdylib"]

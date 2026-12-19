@@ -3,6 +3,10 @@ name = "inja"
 version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
+authors = [
+    "gdziewon <116833445+gdziewon@users.noreply.github.com>",
+    "mikoreal <32268439+mikoreal@users.noreply.github.com>"
+]
 
 [[bin]]
 name = "inja"
