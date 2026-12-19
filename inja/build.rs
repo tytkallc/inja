@@ -1,8 +1,10 @@
 fn main() {
-    println!("cargo::rerun-if-changed=rsc/inja.rc");
     println!("cargo::rerun-if-changed=rsc/inja.ico");
     println!("cargo::rerun-if-changed=rsc/inja.manifest");
-    embed_resource::compile("rsc/inja.rc", embed_resource::NONE)
-        .manifest_optional()
-        .unwrap();
+
+    winresource::WindowsResource::new()
+        .set_icon("rsc/inja.ico")
+        .set_manifest_file("rsc/inja.manifest")
+        .compile()
+        .unwrap()
 }
