@@ -4,9 +4,9 @@ use super::Executor;
 use crate::payload::{Payload, PreparedPayload};
 use crate::wrappers::{RemoteAllocator as _, RemoteProcess};
 
-pub(super) struct ThreadHijackingExecutor;
+pub(super) struct ThreadHijackExecutor;
 
-impl Executor for ThreadHijackingExecutor {
+impl Executor for ThreadHijackExecutor {
     fn execute(
         remote_process: &mut RemoteProcess,
         payload: Box<dyn Payload>,

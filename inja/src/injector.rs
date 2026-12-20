@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use crate::ExecutionMethod;
+use crate::executor::ExecMethod;
 use crate::payload::InjectionMethod;
 use crate::wrappers::RemoteProcess;
 
@@ -20,7 +20,7 @@ impl Injector {
         &mut self,
         dll_path: &Path,
         injection: InjectionMethod,
-        execution: ExecutionMethod,
+        execution: ExecMethod,
     ) -> Result<(), Box<dyn std::error::Error>> {
         if !dll_path.exists() {
             // fixme: we should sheck that a bit higher tbh
