@@ -1,11 +1,11 @@
 use std::ffi::c_void;
-use bitflags::bitflags;
 
+use bitflags::bitflags;
 use windows::Win32::Foundation::{HANDLE, UNICODE_STRING};
-use windows::Win32::System::Threading::{
-    PEB_LDR_DATA, RTL_USER_PROCESS_PARAMETERS, SRWLOCK
-};
 use windows::Win32::System::Kernel::{LIST_ENTRY, SLIST_HEADER};
+use windows::Win32::System::Threading::{
+    PEB_LDR_DATA, RTL_USER_PROCESS_PARAMETERS, SRWLOCK,
+};
 
 type BOOLEAN = u8;
 
@@ -153,9 +153,9 @@ pub struct Peb {
     pub app_compat_info: *mut c_void,
     pub csd_version: UNICODE_STRING,
     pub activation_context_data: *mut c_void, // *mut ACTIVATION_CONTEXT_DATA
-    pub process_assembly_storage_map: *mut c_void, // *mut ASSEMBLY_STORAGE_MAP
-    pub system_default_activation_context_data: *mut c_void, // *mut ACTIVATION_CONTEXT_DATA
-    pub system_assembly_storage_map: *mut c_void, // *mut ASSEMBLY_STORAGE_MAP
+    pub process_assembly_storage_map: *mut c_void, /* *mut ASSEMBLY_STORAGE_MAP */
+    pub system_default_activation_context_data: *mut c_void, /* *mut ACTIVATION_CONTEXT_DATA */
+    pub system_assembly_storage_map: *mut c_void, /* *mut ASSEMBLY_STORAGE_MAP */
     pub minimum_stack_commit: u64,
     pub fls_callback: *mut c_void, // *mut FLS_CALLBACK_INFO
     pub fls_list_head: LIST_ENTRY,
@@ -187,7 +187,7 @@ pub struct Peb {
 #[derive(Debug)]
 pub struct RtlVectoredHandlerList {
     pub lock: SRWLOCK,
-    pub list: LIST_ENTRY
+    pub list: LIST_ENTRY,
 }
 
 #[repr(C)]

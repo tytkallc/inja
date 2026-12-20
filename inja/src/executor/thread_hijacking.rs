@@ -1,17 +1,15 @@
-use dynasmrt::{dynasm, DynasmApi};
-
-use crate::{payload::{Payload, PreparedPayload}, wrappers::{
-    RemoteAllocator as _, RemoteProcess
-}};
+use dynasmrt::{DynasmApi, dynasm};
 
 use super::Executor;
+use crate::payload::{Payload, PreparedPayload};
+use crate::wrappers::{RemoteAllocator as _, RemoteProcess};
 
 pub(super) struct ThreadHijackingExecutor;
 
 impl Executor for ThreadHijackingExecutor {
     fn execute(
         remote_process: &mut RemoteProcess,
-        payload: Box<dyn Payload>
+        payload: Box<dyn Payload>,
     ) -> Result<(), Box<dyn std::error::Error>> {
         let mut threads = remote_process.get_threads()?; // todo: look for a better thread
         println!("Found {} threads", threads.len());
@@ -21,7 +19,7 @@ impl Executor for ThreadHijackingExecutor {
         let mut context = remote_thread.get_context()?;
         let stub = build_shcode(
             payload.prepare(remote_process)?,
-            context.get().Rip
+            context.get().Rip,
         )?;
 
         let shellcode_mem = remote_process.alloc(stub.len(), true)?;
@@ -42,7 +40,7 @@ impl Executor for ThreadHijackingExecutor {
 
 fn build_shcode(
     payload: PreparedPayload,
-    original_rip: u64
+    original_rip: u64,
 ) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
     let mut ops = dynasmrt::x64::Assembler::new()?;
 
@@ -98,7 +96,7 @@ fn build_shcode(
 
         // We no longer need to cleanup shadow space since we're restoring rsp next instruction anyway
         // commented out not removed to avoid confusion
-        //; add rsp, 0x20 
+        //; add rsp, 0x20
         ; mov rsp, rbp
         ; pop rbp
 

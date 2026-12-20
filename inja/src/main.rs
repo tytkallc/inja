@@ -1,14 +1,15 @@
-mod injector;
 mod executor;
+mod injector;
+mod payload;
+mod symbols;
 mod utils;
 mod wrappers;
-mod symbols;
-mod payload;
 
 use core::fmt;
-use std::{path::PathBuf, process::exit};
-use clap::{Parser, ValueEnum};
+use std::path::PathBuf;
+use std::process::exit;
 
+use clap::{Parser, ValueEnum};
 
 use crate::injector::Injector;
 
@@ -22,7 +23,6 @@ struct Args {
     // path not needed if we running embedded example dll
     // #[arg(long, conflicts_with = "dll_path")]
     // example: bool,
-
     #[clap(
         short = 'e',
         long = "exec",
@@ -90,7 +90,11 @@ fn main() {
         args.execution_method
     );
 
-    if let Err(e) = injector.inject(&absolute_dll_path, payload::InjectionMethod::LoadLibraryW, args.execution_method) {
+    if let Err(e) = injector.inject(
+        &absolute_dll_path,
+        payload::InjectionMethod::LoadLibraryW,
+        args.execution_method,
+    ) {
         eprintln!("Injection failed: {e}");
         exit(1);
     }

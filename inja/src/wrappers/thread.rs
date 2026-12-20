@@ -1,6 +1,14 @@
 use std::time::Duration;
 
-use windows::Win32::{Foundation::{CloseHandle, HANDLE, PAPCFUNC}, System::{Diagnostics::Debug::{GetThreadContext, SetThreadContext, CONTEXT, CONTEXT_ALL_AMD64, CONTEXT_CONTROL_AMD64, CONTEXT_FULL_AMD64, CONTEXT_INTEGER_AMD64}, Threading::{GetThreadId, OpenThread, QueueUserAPC, ResumeThread, SuspendThread, THREAD_ACCESS_RIGHTS}}};
+use windows::Win32::Foundation::{CloseHandle, HANDLE, PAPCFUNC};
+use windows::Win32::System::Diagnostics::Debug::{
+    CONTEXT, CONTEXT_ALL_AMD64, CONTEXT_CONTROL_AMD64, CONTEXT_FULL_AMD64,
+    CONTEXT_INTEGER_AMD64, GetThreadContext, SetThreadContext,
+};
+use windows::Win32::System::Threading::{
+    GetThreadId, OpenThread, QueueUserAPC, ResumeThread, SuspendThread,
+    THREAD_ACCESS_RIGHTS,
+};
 
 use crate::wrappers::HandleWrapper;
 
@@ -17,7 +25,7 @@ impl<T> Align16<T> {
     }
 }
 
-trait Thread : HandleWrapper {}
+trait Thread: HandleWrapper {}
 
 #[derive(Default)]
 pub struct RemoteThread {
@@ -31,11 +39,7 @@ impl Thread for RemoteThread {}
 impl From<HANDLE> for RemoteThread {
     fn from(handle: HANDLE) -> Self {
         let tid = unsafe { GetThreadId(handle) };
-        Self {
-            handle,
-            tid,
-            suspended: false,
-        }
+        Self { handle, tid, suspended: false }
     }
 }
 
@@ -52,13 +56,12 @@ impl HandleWrapper for RemoteThread {
 }
 
 impl RemoteThread {
-    pub fn open(tid: u32, desired_access: THREAD_ACCESS_RIGHTS) -> Result<Self, Box<dyn std::error::Error>> {
+    pub fn open(
+        tid: u32,
+        desired_access: THREAD_ACCESS_RIGHTS,
+    ) -> Result<Self, Box<dyn std::error::Error>> {
         let handle = unsafe { OpenThread(desired_access, false, tid) }?;
-        Ok(Self {
-            handle,
-            tid,
-            suspended: false,
-        })
+        Ok(Self { handle, tid, suspended: false })
     }
 
     pub fn suspend(&mut self) -> Result<(), Box<dyn std::error::Error>> {
@@ -83,9 +86,14 @@ impl RemoteThread {
         Ok(())
     }
 
-    pub fn get_context(&self) -> Result<Align16<CONTEXT>, Box<dyn std::error::Error>> {
+    pub fn get_context(
+        &self,
+    ) -> Result<Align16<CONTEXT>, Box<dyn std::error::Error>> {
         let mut context = Align16(CONTEXT {
-            ContextFlags: CONTEXT_ALL_AMD64 | CONTEXT_FULL_AMD64 | CONTEXT_CONTROL_AMD64 | CONTEXT_INTEGER_AMD64,
+            ContextFlags: CONTEXT_ALL_AMD64
+                | CONTEXT_FULL_AMD64
+                | CONTEXT_CONTROL_AMD64
+                | CONTEXT_INTEGER_AMD64,
             ..Default::default()
         });
 
@@ -95,26 +103,48 @@ impl RemoteThread {
         Ok(context)
     }
 
-    pub fn set_context(&self, context: &Align16<CONTEXT>) -> Result<(), Box<dyn std::error::Error>> {
+    pub fn set_context(
+        &self,
+        context: &Align16<CONTEXT>,
+    ) -> Result<(), Box<dyn std::error::Error>> {
         if unsafe { SetThreadContext(self.handle, &context.0) }.is_err() {
             return Err("SetThreadContext failed".into());
         }
         Ok(())
     }
 
-    pub fn wait_until_active(&self, timeout: Duration) -> Result<(), Box<dyn std::error::Error>> {
-        let result = unsafe { windows::Win32::System::Threading::WaitForSingleObject(self.handle, timeout.as_millis() as u32) };
+    pub fn wait_until_active(
+        &self,
+        timeout: Duration,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let result = unsafe {
+            windows::Win32::System::Threading::WaitForSingleObject(
+                self.handle,
+                timeout.as_millis() as u32,
+            )
+        };
         match result {
             windows::Win32::Foundation::WAIT_OBJECT_0 => Ok(()),
-            windows::Win32::Foundation::WAIT_TIMEOUT => Err("Wait timed out".into()),
+            windows::Win32::Foundation::WAIT_TIMEOUT => {
+                Err("Wait timed out".into())
+            }
             _ => Err("WaitForSingleObject failed".into()),
         }
     }
 
-    pub fn queue_user_apc(&self, apc_fn_addr: PAPCFUNC, apc_param: usize) -> Result<(), Box<dyn std::error::Error>> {
-        let result = unsafe { QueueUserAPC(apc_fn_addr, self.handle, apc_param) };
+    pub fn queue_user_apc(
+        &self,
+        apc_fn_addr: PAPCFUNC,
+        apc_param: usize,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let result =
+            unsafe { QueueUserAPC(apc_fn_addr, self.handle, apc_param) };
         if result == 0 {
-            return Err(format!("QueueUserAPC failed: {}", std::io::Error::last_os_error()).into());
+            return Err(format!(
+                "QueueUserAPC failed: {}",
+                std::io::Error::last_os_error()
+            )
+            .into());
         }
 
         Ok(())
@@ -127,6 +157,8 @@ impl Drop for RemoteThread {
             let _ = unsafe { ResumeThread(self.handle) };
             self.suspended = false;
         }
-        unsafe { let _ = CloseHandle(self.handle); }
+        unsafe {
+            let _ = CloseHandle(self.handle);
+        }
     }
 }

@@ -1,6 +1,10 @@
 use std::ffi::c_void;
 
-use windows::Win32::{Foundation::HANDLE, System::{Diagnostics::Debug::{FlushInstructionCache, WriteProcessMemory}, Memory::{VirtualFreeEx, MEM_RELEASE}}};
+use windows::Win32::Foundation::HANDLE;
+use windows::Win32::System::Diagnostics::Debug::{
+    FlushInstructionCache, WriteProcessMemory,
+};
+use windows::Win32::System::Memory::{MEM_RELEASE, VirtualFreeEx};
 
 pub struct AllocatedMemory {
     base_address: *mut c_void,
@@ -12,7 +16,7 @@ impl AllocatedMemory {
     pub fn new(
         base_address: *mut c_void,
         size: usize,
-        process_handle: HANDLE
+        process_handle: HANDLE,
     ) -> Self {
         Self { base_address, size, process_handle }
     }
@@ -20,8 +24,11 @@ impl AllocatedMemory {
     pub fn as_ptr(&self) -> *mut c_void {
         self.base_address
     }
-    
-    pub fn write(&self, data: &[u8]) -> Result<(), Box<dyn std::error::Error>> {
+
+    pub fn write(
+        &self,
+        data: &[u8],
+    ) -> Result<(), Box<dyn std::error::Error>> {
         if data.len() > self.size {
             return Err("Data is larger than allocated memory block.".into());
         }
@@ -42,16 +49,21 @@ impl AllocatedMemory {
             FlushInstructionCache(
                 self.process_handle,
                 Some(self.base_address),
-                self.size
+                self.size,
             )?;
         }
         Ok(())
     }
 
-    pub fn write_struct<T: Sized>(&self, data: &T) -> Result<(), Box<dyn std::error::Error>> {
+    pub fn write_struct<T: Sized>(
+        &self,
+        data: &T,
+    ) -> Result<(), Box<dyn std::error::Error>> {
         let size = std::mem::size_of_val(data);
         if size > self.size {
-            return Err("Struct is larger than allocated memory block.".into());
+            return Err(
+                "Struct is larger than allocated memory block.".into()
+            );
         }
 
         // this 'unsafe' is encapsulated and hidden from the caller
@@ -59,19 +71,28 @@ impl AllocatedMemory {
         let bytes = unsafe {
             std::slice::from_raw_parts(data as *const T as *const u8, size)
         };
-        
-        self.write(bytes) 
+
+        self.write(bytes)
     }
 }
 
 impl Drop for AllocatedMemory {
     fn drop(&mut self) {
         unsafe {
-            let _ = VirtualFreeEx(self.process_handle, self.base_address, 0, MEM_RELEASE);
+            let _ = VirtualFreeEx(
+                self.process_handle,
+                self.base_address,
+                0,
+                MEM_RELEASE,
+            );
         }
     }
 }
 
 pub trait RemoteAllocator {
-    fn alloc(&self, size: usize, exec: bool) -> Result<AllocatedMemory, Box<dyn std::error::Error>>;
+    fn alloc(
+        &self,
+        size: usize,
+        exec: bool,
+    ) -> Result<AllocatedMemory, Box<dyn std::error::Error>>;
 }

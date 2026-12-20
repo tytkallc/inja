@@ -1,11 +1,14 @@
 use std::thread::sleep;
 
-use windows::{Win32::{Foundation::WPARAM, UI::{Input::KeyboardAndMouse::VK_SPACE, WindowsAndMessaging::{WH_CALLWNDPROC, WM_KEYDOWN, WM_KEYUP}}}};
+use windows::Win32::Foundation::WPARAM;
+use windows::Win32::UI::Input::KeyboardAndMouse::VK_SPACE;
+use windows::Win32::UI::WindowsAndMessaging::{
+    WH_CALLWNDPROC, WM_KEYDOWN, WM_KEYUP,
+};
 
-use crate::{payload::Payload, wrappers::{
-    HandleWrapper as _, Hook, LocalModule, RemoteProcess
-}};
 use super::Executor;
+use crate::payload::Payload;
+use crate::wrappers::{HandleWrapper as _, Hook, LocalModule, RemoteProcess};
 
 pub(super) struct SetWindowsHookExExecutor;
 
@@ -18,7 +21,8 @@ impl Executor for SetWindowsHookExExecutor {
         println!("Found {} windows in target process", windows.len());
 
         let prepared_payload = payload.prepare(remote_process)?;
-        let remote_hook: Hook = unsafe { std::mem::transmute(prepared_payload.consume()) };
+        let remote_hook: Hook =
+            unsafe { std::mem::transmute(prepared_payload.consume()) };
         let module = LocalModule::from_name("user32.dll")?;
 
         for window in &windows {
@@ -28,11 +32,20 @@ impl Executor for SetWindowsHookExExecutor {
                 Some(&module),
             );
             if hook.is_err() {
-                println!("Failed to install hook on window {:?} (thread id: {}): {:?}", window.handle(), window.tid(), hook.err());
+                println!(
+                    "Failed to install hook on window {:?} (thread id: {}): {:?}",
+                    window.handle(),
+                    window.tid(),
+                    hook.err()
+                );
                 continue;
             }
 
-            println!("Installed hook on window {:?} (thread id: {})", window.handle(), window.tid());
+            println!(
+                "Installed hook on window {:?} (thread id: {})",
+                window.handle(),
+                window.tid()
+            );
             let space_key = WPARAM(VK_SPACE.0 as usize);
             window.set_foreground()?;
             window.send_msg(WM_KEYDOWN, Some(space_key), None);
