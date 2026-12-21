@@ -1,4 +1,9 @@
-use windows::Win32::{Foundation::{HWND, LPARAM, LRESULT, WPARAM}, UI::WindowsAndMessaging::{GetWindowThreadProcessId, IsWindowVisible, SendMessageW, SetForegroundWindow, SetWindowsHookExW, UnhookWindowsHookEx, HHOOK, WINDOWS_HOOK_ID}};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+use windows::Win32::UI::WindowsAndMessaging::{
+    GetWindowThreadProcessId, HHOOK, IsWindowVisible, SendMessageW,
+    SetForegroundWindow, SetWindowsHookExW, UnhookWindowsHookEx,
+    WINDOWS_HOOK_ID,
+};
 
 use crate::wrappers::{HandleWrapper, LocalModule};
 
@@ -16,7 +21,7 @@ impl Drop for RemoteHook {
     }
 }
 
-trait Window : HandleWrapper {}
+trait Window: HandleWrapper {}
 
 #[derive(Default)]
 pub struct RemoteWindow {
@@ -49,13 +54,18 @@ impl HandleWrapper for RemoteWindow {
 }
 
 impl RemoteWindow {
-    pub fn set_windows_hook_ex(&self, hook_id: WINDOWS_HOOK_ID, hook_func: Option<Hook>, module: Option<&LocalModule>) -> Result<RemoteHook, Box<dyn std::error::Error>> {
+    pub fn set_windows_hook_ex(
+        &self,
+        hook_id: WINDOWS_HOOK_ID,
+        hook_func: Option<Hook>,
+        module: Option<&LocalModule>,
+    ) -> Result<RemoteHook, Box<dyn std::error::Error>> {
         let hhook = unsafe {
             SetWindowsHookExW(
                 hook_id,
                 hook_func,
                 module.map(|m| m.handle().into()),
-                self.tid()
+                self.tid(),
             )
         }?;
 
@@ -63,17 +73,16 @@ impl RemoteWindow {
     }
 
     pub fn set_foreground(&self) -> Result<(), Box<dyn std::error::Error>> {
-        unsafe {
-            SetForegroundWindow(self.hwnd)
-        }
-        .ok()
-        .map_err(|e| e.into())
+        unsafe { SetForegroundWindow(self.hwnd) }.ok().map_err(|e| e.into())
     }
 
-    pub fn send_msg(&self, msg: u32, wparam: Option<WPARAM>, lparam: Option<LPARAM>) -> LRESULT {
-        unsafe {
-            SendMessageW(self.hwnd, msg, wparam, lparam)
-        }
+    pub fn send_msg(
+        &self,
+        msg: u32,
+        wparam: Option<WPARAM>,
+        lparam: Option<LPARAM>,
+    ) -> LRESULT {
+        unsafe { SendMessageW(self.hwnd, msg, wparam, lparam) }
     }
 
     pub fn is_visible(&self) -> bool {

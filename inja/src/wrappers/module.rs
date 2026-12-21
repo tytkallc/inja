@@ -1,12 +1,19 @@
-use std::{ffi::CString, path::{Path, PathBuf}};
+use std::ffi::CString;
 
-use clap::builder::Str;
-use windows::{core::{PCWSTR, PCSTR}, Win32::{Foundation::HMODULE, System::LibraryLoader::{GetModuleHandleW, GetProcAddress}}};
+use windows::Win32::Foundation::HMODULE;
+use windows::Win32::System::LibraryLoader::{
+    GetModuleHandleW, GetProcAddress,
+};
+use windows::core::{PCSTR, PCWSTR};
 
-use crate::{utils::to_wide, wrappers::HandleWrapper};
+use crate::utils::to_wide;
+use crate::wrappers::HandleWrapper;
 
-pub trait Module : HandleWrapper {
-    fn get_func_addr(&self, func_name: &str) -> Result<usize, Box<dyn std::error::Error>>;
+pub trait Module: HandleWrapper {
+    fn get_func_addr(
+        &self,
+        func_name: &str,
+    ) -> Result<usize, Box<dyn std::error::Error>>;
 }
 
 pub struct LocalModule {
@@ -15,15 +22,18 @@ pub struct LocalModule {
 }
 
 impl Module for LocalModule {
-    fn get_func_addr(&self, func_name: &str) -> Result<usize, Box<dyn std::error::Error>> {
+    fn get_func_addr(
+        &self,
+        func_name: &str,
+    ) -> Result<usize, Box<dyn std::error::Error>> {
         let func_name_cstr = CString::new(func_name)?;
         let address = unsafe {
             GetProcAddress(self.hmodule, PCSTR(func_name_cstr.as_ptr() as _))
         };
 
-        address
-        .map(|p| p as usize)
-        .ok_or_else(|| format!("Function '{func_name}' not found in module").into())
+        address.map(|p| p as usize).ok_or_else(|| {
+            format!("Function '{func_name}' not found in module").into()
+        })
     }
 }
 
@@ -48,9 +58,8 @@ impl HandleWrapper for LocalModule {
 impl LocalModule {
     pub fn from_name(name: &str) -> Result<Self, Box<dyn std::error::Error>> {
         let wide_name = to_wide(name);
-        let hmodule = unsafe {
-            GetModuleHandleW(PCWSTR(wide_name.as_ptr()))
-        }?;
+        let hmodule =
+            unsafe { GetModuleHandleW(PCWSTR(wide_name.as_ptr())) }?;
 
         Ok(LocalModule { hmodule, base_addr: hmodule.0 as usize })
     }
@@ -69,7 +78,10 @@ pub struct RemoteModule {
 }
 
 impl Module for RemoteModule {
-    fn get_func_addr(&self, func_name: &str) -> Result<usize, Box<dyn std::error::Error>> {
+    fn get_func_addr(
+        &self,
+        func_name: &str,
+    ) -> Result<usize, Box<dyn std::error::Error>> {
         let local_module = LocalModule::from_name(&self.name)?;
         let local_func_addr = local_module.get_func_addr(func_name)?;
 
@@ -92,8 +104,20 @@ impl HandleWrapper for RemoteModule {
 }
 
 impl RemoteModule {
-    pub fn new(name: &str, hmodule: HMODULE, base_addr: usize, size: usize, path: &str) -> Self {
-        RemoteModule { name: name.to_owned(), hmodule, base_addr, size, path: path.to_owned() }
+    pub fn new(
+        name: &str,
+        hmodule: HMODULE,
+        base_addr: usize,
+        size: usize,
+        path: &str,
+    ) -> Self {
+        RemoteModule {
+            name: name.to_owned(),
+            hmodule,
+            base_addr,
+            size,
+            path: path.to_owned(),
+        }
     }
 
     pub fn base_addr(&self) -> usize {

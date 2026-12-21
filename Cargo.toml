@@ -1,5 +1,5 @@
 [workspace]
-members = ["inja", "dll-example"]
+members = ["inja", "dll-example", "inja-cli"]
 resolver = "3"
 
 [workspace.dependencies]

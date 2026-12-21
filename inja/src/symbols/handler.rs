@@ -1,12 +1,15 @@
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::sync::OnceLock;
-use windows::core::PCWSTR;
-use windows::Win32::System::Diagnostics::Debug::{
-    SymCleanup, SymFromNameW, SymInitializeW, SymLoadModuleExW, SymSetOptions, SYMBOL_INFOW, SYMOPT_AUTO_PUBLICS, SYMOPT_DEBUG, SYMOPT_DEFERRED_LOADS, SYMOPT_UNDNAME
-};
 
-use crate::symbols::loader::{SymbolLoader};
+use windows::Win32::System::Diagnostics::Debug::{
+    SYMBOL_INFOW, SYMOPT_AUTO_PUBLICS, SYMOPT_DEBUG, SYMOPT_DEFERRED_LOADS,
+    SYMOPT_UNDNAME, SymCleanup, SymFromNameW, SymInitializeW,
+    SymLoadModuleExW, SymSetOptions,
+};
+use windows::core::PCWSTR;
+
+use crate::symbols::loader::SymbolLoader;
 use crate::utils::to_wide;
 use crate::wrappers::{HandleWrapper as _, RemoteModule, RemoteProcess};
 
@@ -20,16 +23,36 @@ pub struct SymbolHandler<'a> {
 }
 
 impl<'a> SymbolHandler<'a> {
-    pub fn new(process: &'a RemoteProcess) -> Result<Self, Box<dyn std::error::Error>> {
+    pub fn new(
+        process: &'a RemoteProcess,
+    ) -> Result<Self, Box<dyn std::error::Error>> {
         DBGHELP_GLOBAL_INIT.get_or_init(|| {
-            unsafe { SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS | SYMOPT_AUTO_PUBLICS | SYMOPT_DEBUG) };
+            unsafe {
+                SymSetOptions(
+                    SYMOPT_UNDNAME
+                        | SYMOPT_DEFERRED_LOADS
+                        | SYMOPT_AUTO_PUBLICS
+                        | SYMOPT_DEBUG,
+                )
+            };
         });
-        
-        let loader = SymbolLoader::new()?;
-        let symbol_cache_path = to_wide(&loader.cache_dir().to_string_lossy());
-        unsafe { SymInitializeW(process.handle(), PCWSTR(symbol_cache_path.as_ptr()), false) }?;
 
-        Ok(Self { process, loader, loaded_modules: RefCell::new(HashSet::new()) })
+        let loader = SymbolLoader::new()?;
+        let symbol_cache_path =
+            to_wide(&loader.cache_dir().to_string_lossy());
+        unsafe {
+            SymInitializeW(
+                process.handle(),
+                PCWSTR(symbol_cache_path.as_ptr()),
+                false,
+            )
+        }?;
+
+        Ok(Self {
+            process,
+            loader,
+            loaded_modules: RefCell::new(HashSet::new()),
+        })
     }
 
     fn load_symbols(
@@ -58,11 +81,14 @@ impl<'a> SymbolHandler<'a> {
 
         if loaded_base == 0 {
             let err = std::io::Error::last_os_error();
-            if err.raw_os_error() != Some(0) { // Ignore "already loaded"
+            if err.raw_os_error() != Some(0) {
+                // Ignore "already loaded"
                 return Err(format!(
                     "SymLoadModuleExW failed for module '{}': {}",
-                    module.path(), err
-                ).into());
+                    module.path(),
+                    err
+                )
+                .into());
             }
         }
 
@@ -78,15 +104,24 @@ impl<'a> SymbolHandler<'a> {
     ) -> Result<usize, Box<dyn std::error::Error>> {
         self.load_symbols(module)?;
 
-        let buffer_size = std::mem::size_of::<SYMBOL_INFOW>() + MAX_SYM_NAME * std::mem::size_of::<u16>();
+        let buffer_size = std::mem::size_of::<SYMBOL_INFOW>()
+            + MAX_SYM_NAME * std::mem::size_of::<u16>();
         let mut symbol_buffer: Vec<u8> = vec![0; buffer_size];
 
-        let symbol_info = unsafe { &mut *(symbol_buffer.as_mut_ptr() as *mut SYMBOL_INFOW) };
+        let symbol_info = unsafe {
+            &mut *(symbol_buffer.as_mut_ptr() as *mut SYMBOL_INFOW)
+        };
         symbol_info.SizeOfStruct = std::mem::size_of::<SYMBOL_INFOW>() as u32;
         symbol_info.MaxNameLen = MAX_SYM_NAME as u32;
 
         let wide_symbol_name = to_wide(symbol_name);
-        unsafe { SymFromNameW(self.process.handle(), PCWSTR(wide_symbol_name.as_ptr()), symbol_info)?; }
+        unsafe {
+            SymFromNameW(
+                self.process.handle(),
+                PCWSTR(wide_symbol_name.as_ptr()),
+                symbol_info,
+            )?;
+        }
 
         Ok(symbol_info.Address as usize)
     }

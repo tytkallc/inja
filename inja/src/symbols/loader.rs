@@ -23,16 +23,12 @@ pub struct SymbolLoader {
 impl SymbolLoader {
     pub fn new() -> Result<Self, Box<dyn std::error::Error>> {
         let client = Client::new();
-        
+
         let cache_dir = dirs::data_local_dir()
-        .map(|p|
-            PathBuf::from(p)
-            .join("inja")
-            .join("symbols")
-        )
-        .unwrap_or_else(|| {
-            std::env::temp_dir().join("symbols") // Fallback if LOCALAPPDATA isn't set
-        });
+            .map(|p| PathBuf::from(p).join("inja").join("symbols"))
+            .unwrap_or_else(|| {
+                std::env::temp_dir().join("symbols") // Fallback if LOCALAPPDATA isn't set
+            });
 
         fs::create_dir_all(&cache_dir)?;
         println!("Using symbol cache directory: {}", cache_dir.display());
@@ -44,7 +40,10 @@ impl SymbolLoader {
         &self.cache_dir
     }
 
-    fn guid_from_signature(&self, signature: &[u8; 16]) -> Result<GUID, Box<dyn std::error::Error>> {
+    fn guid_from_signature(
+        &self,
+        signature: &[u8; 16],
+    ) -> Result<GUID, Box<dyn std::error::Error>> {
         Ok(GUID::from_values(
             u32::from_le_bytes(signature[0..4].try_into()?),
             u16::from_le_bytes(signature[4..6].try_into()?),
@@ -81,38 +80,42 @@ impl SymbolLoader {
         let pdb_sig = self.extract_pdb_signature(&file_data)?;
 
         let guid_str_upper = self.format_guid_for_url(&pdb_sig.guid);
-        let pdb_cache_subdir = self.cache_dir
+        let pdb_cache_subdir = self
+            .cache_dir
             .join(&pdb_sig.filename)
             .join(format!("{}{}", guid_str_upper, pdb_sig.age));
         let pdb_cache_filepath = pdb_cache_subdir.join(&pdb_sig.filename);
 
         if pdb_cache_filepath.exists() {
-            if let Ok(true) = self.verify_pdb_integrity(&pdb_cache_filepath, &pdb_sig) {
+            if let Ok(true) =
+                self.verify_pdb_integrity(&pdb_cache_filepath, &pdb_sig)
+            {
                 return Ok(());
             }
-            
+
             // remove outdated/invalid
             let _ = fs::remove_file(&pdb_cache_filepath);
         }
 
         let url = format!(
             "https://msdl.microsoft.com/download/symbols/{}/{}{}/{}",
-            pdb_sig.filename,
-            guid_str_upper,
-            pdb_sig.age,
-            pdb_sig.filename
+            pdb_sig.filename, guid_str_upper, pdb_sig.age, pdb_sig.filename
         );
 
         let response = self.client.get(&url).send()?;
         if !response.status().is_success() {
-            return Err(format!("Download failed: Status {}", response.status()).into());
+            return Err(format!(
+                "Download failed: Status {}",
+                response.status()
+            )
+            .into());
         }
 
         fs::create_dir_all(&pdb_cache_subdir)?;
         let mut file = fs::File::create(&pdb_cache_filepath)?;
         let content = response.bytes()?;
         file.write_all(&content)?;
-        
+
         Ok(())
     }
 
@@ -121,10 +124,10 @@ impl SymbolLoader {
         module_data: &[u8],
     ) -> Result<PdbSignature, Box<dyn std::error::Error>> {
         let pe = PE::parse(module_data)?;
-        let debug_data = pe.debug_data
-            .ok_or("No debug data found in PE")?;
+        let debug_data = pe.debug_data.ok_or("No debug data found in PE")?;
 
-        let cv_info = debug_data.codeview_pdb70_debug_info
+        let cv_info = debug_data
+            .codeview_pdb70_debug_info
             .ok_or("No CodeView PDB 7.0 debug info found in PE")?;
 
         let guid_bytes = cv_info.signature;
@@ -133,7 +136,10 @@ impl SymbolLoader {
         let age = cv_info.age;
 
         let filename_bytes = cv_info.filename;
-        let name_len = filename_bytes.iter().position(|&b| b == 0).unwrap_or(filename_bytes.len());
+        let name_len = filename_bytes
+            .iter()
+            .position(|&b| b == 0)
+            .unwrap_or(filename_bytes.len());
         let pdb_path = std::str::from_utf8(&filename_bytes[..name_len])?;
         let pdb_filename = Path::new(pdb_path)
             .file_name()
@@ -145,13 +151,11 @@ impl SymbolLoader {
     }
 
     fn format_guid_for_url(&self, guid: &GUID) -> String {
-        let data4_hex: String = guid.data4.iter().map(|b| format!("{:02X}", b)).collect();
+        let data4_hex: String =
+            guid.data4.iter().map(|b| format!("{:02X}", b)).collect();
         format!(
             "{:08X}{:04X}{:04X}{}",
-            guid.data1,
-            guid.data2,
-            guid.data3,
-            data4_hex
+            guid.data1, guid.data2, guid.data3, data4_hex
         )
     }
 }

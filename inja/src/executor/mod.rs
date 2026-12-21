@@ -1,86 +1,87 @@
-use crate::wrappers::{AllocatedMemory, RemoteProcess};
+use crate::payload::Payload;
+use crate::wrappers::RemoteProcess;
 
 mod create_remote_thread;
-mod nt_create_thread_ex;
-mod thread_hijacking;
-mod set_windows_hook_ex;
-mod kernel_callback_table;
-mod queue_user_apc;
 mod fake_veh;
+mod kernel_callback_table;
+mod nt_create_thread_ex;
+mod queue_user_apc;
+mod set_windows_hook_ex;
+mod thread_hijacking;
 
 use create_remote_thread::CreateRemoteThreadExecutor;
-use nt_create_thread_ex::NtCreateThreadExExecutor;
-use set_windows_hook_ex::SetWindowsHookExExecutor;
-use thread_hijacking::ThreadHijackingExecutor;
-use kernel_callback_table::KernelCallbackTableExecutor;
-use queue_user_apc::QueueUserAPCExecutor;
 use fake_veh::FakeVeh;
-use crate::ExecutionStrategy;
+use kernel_callback_table::KernelCallbackTableExecutor;
+use nt_create_thread_ex::NtCreateThreadExExecutor;
+use queue_user_apc::QueueUserAPCExecutor;
+use set_windows_hook_ex::SetWindowsHookExExecutor;
+use thread_hijacking::ThreadHijackExecutor;
 
-pub trait ExecutionMethod {
+use strum::{Display, EnumString, EnumIter, VariantNames};
+
+// fixme: compromise, clap doesnt show the best help msg with this, probably alaises should be on cli side
+#[derive(
+    Debug, Default, Clone, Copy,
+    Display, EnumString, EnumIter, VariantNames
+)]
+#[strum(serialize_all = "kebab-case")]
+pub enum ExecMethod {
+    #[default]
+    #[strum(serialize = "remote-thread", serialize = "rt")]
+    CreateRemoteThread,
+    #[strum(serialize = "nt-thread", serialize = "nt")]
+    NtCreateThreadEx,
+    #[strum(serialize = "hijack")]
+    ThreadHijack,
+    #[strum(serialize = "window-hook", serialize = "hook")]
+    SetWindowsHookEx,
+    #[strum(serialize = "kct")]
+    KernelCallbackTable,
+    #[strum(serialize = "apc")]
+    QueueUserAPC,
+    #[strum(serialize = "veh")]
+    FakeVeh,
+}
+
+impl ExecMethod {
+    // neat trick so caller doesnt need to bring strum into scope to have variants
+    pub const VALUES: &'static [&'static str] =
+        <Self as strum::VariantNames>::VARIANTS;
+}
+
+pub trait Executor {
     fn execute(
-        remote_process: &RemoteProcess,
-        inject_func_addr: usize,
-        dll_path_mem_alloc: &AllocatedMemory,
+        remote_process: &mut RemoteProcess,
+        payload: Box<dyn Payload>,
     ) -> Result<(), Box<dyn std::error::Error>>;
 }
 
-pub struct Executor<'a> {
-    remote_process: &'a RemoteProcess,
-    inject_func_addr: usize,
-    dll_path_mem_alloc: &'a AllocatedMemory,
-}
-
-impl Executor<'_> {
-    pub fn new<'a>(
-        remote_process: &'a RemoteProcess,
-        inject_func_addr: usize,
-        dll_path_mem_alloc: &'a AllocatedMemory,
-    ) -> Executor<'a> {
-        Executor {
-            remote_process,
-            inject_func_addr,
-            dll_path_mem_alloc,
-        }
-    }
-
-    pub fn execute(&self, shellcode_execution_method: ExecutionStrategy) -> Result<(), Box<dyn std::error::Error>> {
-        match shellcode_execution_method {
-            ExecutionStrategy::CreateRemoteThread => CreateRemoteThreadExecutor::execute(
-                self.remote_process,
-                self.inject_func_addr,
-                self.dll_path_mem_alloc,
-            ),
-            ExecutionStrategy::NtCreateThreadEx => NtCreateThreadExExecutor::execute(
-                self.remote_process,
-                self.inject_func_addr,
-                self.dll_path_mem_alloc,
-            ),
-            ExecutionStrategy::ThreadHijacking => ThreadHijackingExecutor::execute(
-                self.remote_process,
-                self.inject_func_addr,
-                self.dll_path_mem_alloc,
-            ),
-            ExecutionStrategy::SetWindowsHookEx => SetWindowsHookExExecutor::execute(
-                self.remote_process,
-                self.inject_func_addr,
-                self.dll_path_mem_alloc,
-            ),
-            ExecutionStrategy::KernelCallbackTable => KernelCallbackTableExecutor::execute(
-                self.remote_process,
-                self.inject_func_addr,
-                self.dll_path_mem_alloc,
-            ),
-            ExecutionStrategy::QueueUserAPC => QueueUserAPCExecutor::execute(
-                self.remote_process,
-                self.inject_func_addr,
-                self.dll_path_mem_alloc,
-            ),
-            ExecutionStrategy::FakeVeh => FakeVeh::execute(
-                self.remote_process,
-                self.inject_func_addr,
-                self.dll_path_mem_alloc,
-            ),
+impl ExecMethod {
+    pub fn execute(
+        &self,
+        process: &mut RemoteProcess,
+        payload: Box<dyn Payload>,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        match self {
+            ExecMethod::CreateRemoteThread => {
+                CreateRemoteThreadExecutor::execute(process, payload)
+            }
+            ExecMethod::NtCreateThreadEx => {
+                NtCreateThreadExExecutor::execute(process, payload)
+            }
+            ExecMethod::ThreadHijack => {
+                ThreadHijackExecutor::execute(process, payload)
+            }
+            ExecMethod::SetWindowsHookEx => {
+                SetWindowsHookExExecutor::execute(process, payload)
+            }
+            ExecMethod::KernelCallbackTable => {
+                KernelCallbackTableExecutor::execute(process, payload)
+            }
+            ExecMethod::QueueUserAPC => {
+                QueueUserAPCExecutor::execute(process, payload)
+            }
+            ExecMethod::FakeVeh => FakeVeh::execute(process, payload),
         }
     }
 }

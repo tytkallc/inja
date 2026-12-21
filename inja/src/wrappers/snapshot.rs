@@ -1,4 +1,10 @@
-use windows::Win32::{Foundation::{CloseHandle, HANDLE}, System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Module32FirstW, Module32NextW, Process32First, Process32Next, Thread32First, Thread32Next, MODULEENTRY32W, PROCESSENTRY32, TH32CS_SNAPMODULE, TH32CS_SNAPMODULE32, TH32CS_SNAPPROCESS, TH32CS_SNAPTHREAD, THREADENTRY32}};
+use windows::Win32::Foundation::{CloseHandle, HANDLE};
+use windows::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, MODULEENTRY32W, Module32FirstW, Module32NextW,
+    PROCESSENTRY32, Process32First, Process32Next, TH32CS_SNAPMODULE,
+    TH32CS_SNAPMODULE32, TH32CS_SNAPPROCESS, TH32CS_SNAPTHREAD,
+    THREADENTRY32, Thread32First, Thread32Next,
+};
 
 pub struct ModuleSnapshot {
     handle: HANDLE,
@@ -8,23 +14,26 @@ pub struct ModuleSnapshot {
 
 impl ModuleSnapshot {
     pub fn create(pid: u32) -> Result<Self, Box<dyn std::error::Error>> {
-        let handle = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, pid)? };
+        let handle = unsafe {
+            CreateToolhelp32Snapshot(
+                TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32,
+                pid,
+            )?
+        };
         let entry = MODULEENTRY32W {
             dwSize: std::mem::size_of::<MODULEENTRY32W>() as u32,
             ..Default::default()
         };
-        
-        Ok(ModuleSnapshot {
-            handle,
-            entry,
-            first: true,
-        })
+
+        Ok(ModuleSnapshot { handle, entry, first: true })
     }
 }
 
 impl Drop for ModuleSnapshot {
     fn drop(&mut self) {
-        unsafe { let _ = CloseHandle(self.handle); }
+        unsafe {
+            let _ = CloseHandle(self.handle);
+        }
     }
 }
 
@@ -39,11 +48,7 @@ impl Iterator for ModuleSnapshot {
             unsafe { Module32NextW(self.handle, &mut self.entry) }.is_ok()
         };
 
-        if success {
-            Some(self.entry)
-        } else {
-            None
-        }
+        if success { Some(self.entry) } else { None }
     }
 }
 
@@ -55,30 +60,27 @@ pub struct ThreadSnapshot {
 
 impl ThreadSnapshot {
     pub fn create() -> Result<Self, Box<dyn std::error::Error>> {
-        let handle = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0)? };
+        let handle =
+            unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0)? };
         let entry = THREADENTRY32 {
             dwSize: std::mem::size_of::<THREADENTRY32>() as u32,
             ..Default::default()
         };
 
-        Ok(ThreadSnapshot {
-            handle,
-            entry,
-            first: true,
-        })
+        Ok(ThreadSnapshot { handle, entry, first: true })
     }
 }
 
 impl Drop for ThreadSnapshot {
     fn drop(&mut self) {
-        unsafe { let _ = CloseHandle(self.handle); }
+        unsafe {
+            let _ = CloseHandle(self.handle);
+        }
     }
 }
 
- impl Iterator for ThreadSnapshot {
-
+impl Iterator for ThreadSnapshot {
     type Item = THREADENTRY32;
-
 
     fn next(&mut self) -> Option<Self::Item> {
         let success = if self.first {
@@ -88,13 +90,9 @@ impl Drop for ThreadSnapshot {
             unsafe { Thread32Next(self.handle, &mut self.entry) }.is_ok()
         };
 
-        if success {
-            Some(self.entry)
-        } else {
-            None
-        }
+        if success { Some(self.entry) } else { None }
     }
-} 
+}
 
 pub struct ProcessSnapshot {
     handle: HANDLE,
@@ -104,23 +102,22 @@ pub struct ProcessSnapshot {
 
 impl ProcessSnapshot {
     pub fn create() -> Result<Self, Box<dyn std::error::Error>> {
-        let handle = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)? };
+        let handle =
+            unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)? };
         let entry = PROCESSENTRY32 {
             dwSize: std::mem::size_of::<PROCESSENTRY32>() as u32,
             ..Default::default()
         };
 
-        Ok(ProcessSnapshot {
-            handle,
-            entry,
-            first: true,
-        })
+        Ok(ProcessSnapshot { handle, entry, first: true })
     }
 }
 
 impl Drop for ProcessSnapshot {
     fn drop(&mut self) {
-        unsafe { let _ = CloseHandle(self.handle); }
+        unsafe {
+            let _ = CloseHandle(self.handle);
+        }
     }
 }
 
@@ -135,10 +132,6 @@ impl Iterator for ProcessSnapshot {
             unsafe { Process32Next(self.handle, &mut self.entry) }.is_ok()
         };
 
-        if success {
-            Some(self.entry)
-        } else {
-            None
-        }
+        if success { Some(self.entry) } else { None }
     }
 }
