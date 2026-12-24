@@ -27,10 +27,7 @@ impl Injector {
             return Err("dll doesnt exist".into());
         }
 
-        let dll_str =
-            dll_path.to_str().ok_or("Couldnt convert path to &str")?;
-
-        let payload = injection.payload(&mut self.process, dll_str)?;
+        let payload = injection.payload(&mut self.process, dll_path)?;
 
         println!("target process PID: {}", self.process.pid());
 

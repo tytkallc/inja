@@ -15,38 +15,22 @@ use kernel_callback_table::KernelCallbackTableExecutor;
 use nt_create_thread_ex::NtCreateThreadExExecutor;
 use queue_user_apc::QueueUserAPCExecutor;
 use set_windows_hook_ex::SetWindowsHookExExecutor;
+use strum::{Display, EnumString};
 use thread_hijacking::ThreadHijackExecutor;
 
-use strum::{Display, EnumString, EnumIter, VariantNames};
-
-// fixme: compromise, clap doesnt show the best help msg with this, probably alaises should be on cli side
-#[derive(
-    Debug, Default, Clone, Copy,
-    Display, EnumString, EnumIter, VariantNames
-)]
+// fixme: compromise, clap doesnt show the best help msg with this, probably
+// alaises should be on cli side
+#[derive(Debug, Default, Clone, Copy, Display, EnumString)]
 #[strum(serialize_all = "kebab-case")]
 pub enum ExecMethod {
     #[default]
-    #[strum(serialize = "remote-thread", serialize = "rt")]
     CreateRemoteThread,
-    #[strum(serialize = "nt-thread", serialize = "nt")]
     NtCreateThreadEx,
-    #[strum(serialize = "hijack")]
     ThreadHijack,
-    #[strum(serialize = "window-hook", serialize = "hook")]
     SetWindowsHookEx,
-    #[strum(serialize = "kct")]
     KernelCallbackTable,
-    #[strum(serialize = "apc")]
     QueueUserAPC,
-    #[strum(serialize = "veh")]
     FakeVeh,
-}
-
-impl ExecMethod {
-    // neat trick so caller doesnt need to bring strum into scope to have variants
-    pub const VALUES: &'static [&'static str] =
-        <Self as strum::VariantNames>::VARIANTS;
 }
 
 pub trait Executor {
