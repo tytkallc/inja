@@ -1,7 +1,7 @@
 use dynasmrt::{DynasmApi, dynasm};
 
 use super::Executor;
-use crate::payload::{Payload, PreparedPayload};
+use crate::inject::{Payload, PreparedPayload};
 use crate::wrappers::{RemoteAllocator as _, RemoteProcess};
 
 pub(super) struct ThreadHijackExecutor;

@@ -11,8 +11,8 @@ use windows::Win32::System::Memory::{
 };
 use windows::Win32::System::Threading::PROCESS_BASIC_INFORMATION;
 
-use crate::executor::Executor;
-use crate::payload::{Payload, PreparedPayload};
+use crate::execute::Executor;
+use crate::inject::{Payload, PreparedPayload};
 use crate::symbols::SymbolHandler;
 use crate::wrappers::{
     CrossProcessFlags, Module, Peb, RemoteAllocator as _, RemoteProcess,

@@ -7,7 +7,7 @@ use windows::Win32::System::Threading::PROCESS_BASIC_INFORMATION;
 use windows::Win32::UI::WindowsAndMessaging::WM_COPYDATA;
 
 use super::Executor;
-use crate::payload::Payload;
+use crate::inject::Payload;
 use crate::utils::to_wide;
 use crate::wrappers::{
     HandleWrapper as _, Peb, RemoteAllocator as _, RemoteProcess,

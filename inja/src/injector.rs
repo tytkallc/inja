@@ -1,7 +1,7 @@
 use std::path::Path;
 
-use crate::executor::ExecMethod;
-use crate::payload::InjectionMethod;
+use crate::execute::ExecMethod;
+use crate::inject::InjectionMethod;
 use crate::wrappers::RemoteProcess;
 
 pub struct Injector {

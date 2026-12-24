@@ -1,10 +1,10 @@
-mod executor;
+mod execute;
+mod inject;
 mod injector;
-mod payload;
 mod symbols;
 mod utils;
 mod wrappers;
 
-pub use executor::{ExecMethod, Executor};
+pub use execute::{ExecMethod, Executor};
+pub use inject::InjectionMethod;
 pub use injector::Injector;
-pub use payload::InjectionMethod;

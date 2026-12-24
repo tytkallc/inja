@@ -90,6 +90,11 @@ fn main() {
         }
     };
 
+    if !absolute_dll_path.exists() {
+        eprintln!("File {} doesn't exists", absolute_dll_path.display());
+        exit(1);
+    }
+
     let mut injector = match Injector::new(&args.process_name) {
         Ok(inj) => inj,
         Err(e) => {

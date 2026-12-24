@@ -3,7 +3,7 @@ use std::time::Duration;
 use windows::Win32::System::Threading::CreateRemoteThread;
 
 use super::Executor;
-use crate::payload::Payload;
+use crate::inject::Payload;
 use crate::wrappers::{HandleWrapper as _, RemoteProcess, RemoteThread};
 
 type CreateRemoteThreadFunc =

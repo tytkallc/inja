@@ -7,7 +7,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use super::Executor;
-use crate::payload::Payload;
+use crate::inject::Payload;
 use crate::wrappers::{HandleWrapper as _, Hook, LocalModule, RemoteProcess};
 
 pub(super) struct SetWindowsHookExExecutor;

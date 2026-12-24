@@ -1,4 +1,4 @@
-use crate::payload::Payload;
+use crate::inject::Payload;
 use crate::wrappers::RemoteProcess;
 
 mod create_remote_thread;

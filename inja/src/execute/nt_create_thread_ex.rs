@@ -7,7 +7,7 @@ use windows::Win32::Foundation::NTSTATUS;
 use windows::Win32::System::Threading::THREAD_ALL_ACCESS;
 
 use super::Executor;
-use crate::payload::Payload;
+use crate::inject::Payload;
 use crate::wrappers::{
     HandleWrapper as _, LocalModule, Module as _, RemoteProcess, RemoteThread,
 };

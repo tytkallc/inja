@@ -1,7 +1,7 @@
 use windows::Win32::Foundation::PAPCFUNC;
 
 use super::Executor;
-use crate::payload::Payload;
+use crate::inject::Payload;
 use crate::wrappers::RemoteProcess;
 pub(super) struct QueueUserAPCExecutor;
 
