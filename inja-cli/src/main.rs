@@ -35,6 +35,8 @@ enum InjectArg {
     LoadLibraryW,
     #[value(aliases = ["ldr", "ldr-load"])]
     LdrLoadDll,
+    #[value(aliases = ["ldrp", "ldrp-load"])]
+    LdrpLoadDll,
 }
 
 impl TryFrom<InjectArg> for InjectionMethod {
