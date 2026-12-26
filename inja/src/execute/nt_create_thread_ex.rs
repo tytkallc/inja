@@ -9,7 +9,7 @@ use windows::Win32::System::Threading::THREAD_ALL_ACCESS;
 use super::Executor;
 use crate::inject::Payload;
 use crate::wrappers::{
-    HandleWrapper as _, LocalModule, Module as _, RemoteProcess, RemoteThread,
+    LocalModule, Module as _, RemoteProcess, RemoteThread,
 };
 
 pub type NtCreateThreadEx = unsafe extern "system" fn(
@@ -41,8 +41,8 @@ impl Executor for NtCreateThreadExExecutor {
             )
         };
 
-        let mut remote_thread = RemoteThread::default();
-        let thread_handle_ptr = &mut remote_thread.handle_mut().0 as *mut _;
+        let remote_thread = RemoteThread::default();
+        let thread_handle_ptr = &mut remote_thread.handle().0 as *mut _;
 
         let process_handle_ptr = remote_process.handle().0;
         let prepared_payload = payload.prepare(remote_process)?;

@@ -28,8 +28,7 @@ use crate::wrappers::memory::AllocatedMemory;
 use crate::wrappers::module::RemoteModule;
 use crate::wrappers::window::RemoteWindow;
 use crate::wrappers::{
-    CrossProcessFlags, HandleWrapper, ModuleSnapshot, Peb, ProcessSnapshot,
-    RemoteThread, ThreadSnapshot,
+    ModuleSnapshot, Peb, ProcessSnapshot, RemoteThread, ThreadSnapshot,
 };
 
 pub struct EnumWindowsData {
@@ -37,14 +36,10 @@ pub struct EnumWindowsData {
     windows: Vec<RemoteWindow>,
 }
 
-trait Process: HandleWrapper {}
-
 pub struct RemoteProcess {
     handle: HANDLE,
     pid: u32,
 }
-
-impl Process for RemoteProcess {}
 
 impl From<HANDLE> for RemoteProcess {
     fn from(handle: HANDLE) -> Self {
@@ -53,19 +48,11 @@ impl From<HANDLE> for RemoteProcess {
     }
 }
 
-impl HandleWrapper for RemoteProcess {
-    type HandleType = HANDLE;
-
-    fn handle(&self) -> Self::HandleType {
+impl RemoteProcess {
+    pub fn handle(&self) -> HANDLE {
         self.handle
     }
 
-    fn handle_mut(&mut self) -> &mut Self::HandleType {
-        &mut self.handle
-    }
-}
-
-impl RemoteProcess {
     pub fn from_name(process_name: &str) -> crate::Result<Self> {
         let mut snapshot = ProcessSnapshot::create()?;
 
@@ -295,25 +282,9 @@ impl RemoteProcess {
         }
     }
 
-    pub fn get_process_cookie(&self) -> crate::Result<usize> {
+    pub fn cookie(&self) -> crate::Result<SecurityCookie> {
         let cookie: u32 = self.query_info(ProcessCookie)?;
-        Ok(cookie as usize)
-    }
-
-    pub fn encode_pointer(&self, encoded_ptr: usize) -> crate::Result<usize> {
-        let cookie = self.get_process_cookie()?;
-
-        let xored = encoded_ptr ^ cookie;
-        let encoded = xored.rotate_right((cookie & 0x3F) as u32);
-        Ok(encoded)
-    }
-
-    pub fn decode_pointer(&self, raw_ptr: usize) -> crate::Result<usize> {
-        let cookie = self.get_process_cookie()?;
-
-        let rotated = raw_ptr.rotate_left((cookie & 0x3F) as u32);
-        let decoded = rotated ^ cookie;
-        Ok(decoded)
+        Ok(SecurityCookie(cookie as usize))
     }
 
     pub fn pid(&self) -> u32 {
@@ -373,18 +344,20 @@ impl RemoteProcess {
         Ok(old_prot)
     }
 
-    pub fn is_using_veh(&self) -> crate::Result<bool> {
+    pub fn pbi(&self) -> crate::Result<PROCESS_BASIC_INFORMATION> {
         let pbi = self.query_info::<PROCESS_BASIC_INFORMATION>(
             ProcessBasicInformation,
         )?;
+
+        Ok(pbi)
+    }
+
+    pub fn peb(&self) -> crate::Result<Peb> {
+        let pbi = self.pbi()?;
         let peb: Peb =
             unsafe { self.read_struct(pbi.PebBaseAddress as *const c_void)? };
-        let cross_flags = unsafe { peb.cross_process_flags_union.flags };
 
-        let is_using_veh =
-            cross_flags.contains(CrossProcessFlags::PROCESS_USING_VEH);
-
-        Ok(is_using_veh)
+        Ok(peb)
     }
 
     // pub fn free_library(&self, lib_mod_handle: usize) -> Result<(), Box<dyn
@@ -409,6 +382,22 @@ impl RemoteProcess {
 
     //     Ok(())
     // }
+}
+
+pub struct SecurityCookie(usize);
+
+impl SecurityCookie {
+    pub fn encode(&self, encoded_ptr: usize) -> crate::Result<usize> {
+        let xored = encoded_ptr ^ self.0;
+        let encoded = xored.rotate_right((self.0 & 0x3F) as u32);
+        Ok(encoded)
+    }
+
+    pub fn decode(&self, raw_ptr: usize) -> crate::Result<usize> {
+        let rotated = raw_ptr.rotate_left((self.0 & 0x3F) as u32);
+        let decoded = rotated ^ self.0;
+        Ok(decoded)
+    }
 }
 
 impl RemoteAllocator for RemoteProcess {

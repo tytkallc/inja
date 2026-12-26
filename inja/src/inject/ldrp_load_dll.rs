@@ -10,7 +10,7 @@ use windows::core::PCWSTR;
 use crate::inject::{Payload, PreparedPayload};
 use crate::symbols::SymbolHandler;
 use crate::to_wide;
-use crate::wrappers::{Module as _, RemoteAllocator as _, RemoteProcess};
+use crate::wrappers::{RemoteAllocator as _, RemoteProcess};
 
 // needed for win10_1511
 #[repr(C)]
@@ -67,7 +67,7 @@ impl LdrpLoadDll {
             )?;
         }
 
-        let mut search_path_ctx = LdrpPathSearchContext::default();
+        let search_path_ctx = LdrpPathSearchContext::default();
         //search_path_ctx.orginal_full_dll_name =
         // PCWSTR(dll_path_mem_alloc.as_ptr() as *mut u16);
 

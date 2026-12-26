@@ -9,9 +9,7 @@ use windows::Win32::UI::WindowsAndMessaging::WM_COPYDATA;
 use super::Executor;
 use crate::inject::Payload;
 use crate::to_wide;
-use crate::wrappers::{
-    HandleWrapper as _, Peb, RemoteAllocator as _, RemoteProcess,
-};
+use crate::wrappers::{Peb, RemoteAllocator as _, RemoteProcess};
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -194,7 +192,7 @@ impl Executor for KernelCallbackTableExecutor {
         for window in &windows {
             window.send_msg(
                 WM_COPYDATA,
-                Some(WPARAM(window.handle().0 as usize)),
+                Some(WPARAM(window.hwnd().0 as usize)),
                 Some(LPARAM(&cds as *const _ as isize)),
             );
             std::thread::sleep(std::time::Duration::from_millis(10));

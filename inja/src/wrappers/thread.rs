@@ -10,8 +10,6 @@ use windows::Win32::System::Threading::{
     THREAD_ACCESS_RIGHTS,
 };
 
-use crate::wrappers::HandleWrapper;
-
 #[repr(align(16))]
 pub struct Align16<T>(T);
 
@@ -25,43 +23,31 @@ impl<T> Align16<T> {
     }
 }
 
-trait Thread: HandleWrapper {}
-
 #[derive(Default)]
 pub struct RemoteThread {
     handle: HANDLE,
-    tid: u32,
+    _tid: u32,
     suspended: bool,
 }
-
-impl Thread for RemoteThread {}
 
 impl From<HANDLE> for RemoteThread {
     fn from(handle: HANDLE) -> Self {
         let tid = unsafe { GetThreadId(handle) };
-        Self { handle, tid, suspended: false }
-    }
-}
-
-impl HandleWrapper for RemoteThread {
-    type HandleType = HANDLE;
-
-    fn handle(&self) -> Self::HandleType {
-        self.handle
-    }
-
-    fn handle_mut(&mut self) -> &mut Self::HandleType {
-        &mut self.handle
+        Self { handle, _tid: tid, suspended: false }
     }
 }
 
 impl RemoteThread {
+    pub fn handle(&self) -> HANDLE {
+        self.handle
+    }
+
     pub fn open(
         tid: u32,
         desired_access: THREAD_ACCESS_RIGHTS,
     ) -> crate::Result<Self> {
         let handle = unsafe { OpenThread(desired_access, false, tid) }?;
-        Ok(Self { handle, tid, suspended: false })
+        Ok(Self { handle, _tid: tid, suspended: false })
     }
 
     pub fn suspend(&mut self) -> crate::Result<()> {

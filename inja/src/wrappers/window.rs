@@ -5,7 +5,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WINDOWS_HOOK_ID,
 };
 
-use crate::wrappers::{HandleWrapper, LocalModule};
+use crate::wrappers::LocalModule;
 
 pub type Hook = unsafe extern "system" fn(i32, WPARAM, LPARAM) -> LRESULT;
 
@@ -26,16 +26,12 @@ impl Drop for RemoteHook {
     }
 }
 
-trait Window: HandleWrapper {}
-
 #[derive(Default)]
 pub struct RemoteWindow {
     hwnd: HWND,
     pid: u32,
     tid: u32,
 }
-
-impl Window for RemoteWindow {}
 
 impl From<HWND> for RemoteWindow {
     fn from(hwnd: HWND) -> Self {
@@ -46,19 +42,11 @@ impl From<HWND> for RemoteWindow {
     }
 }
 
-impl HandleWrapper for RemoteWindow {
-    type HandleType = HWND;
-
-    fn handle(&self) -> Self::HandleType {
+impl RemoteWindow {
+    pub fn hwnd(&self) -> HWND {
         self.hwnd
     }
 
-    fn handle_mut(&mut self) -> &mut Self::HandleType {
-        &mut self.hwnd
-    }
-}
-
-impl RemoteWindow {
     pub fn set_windows_hook_ex(
         &self,
         hook_id: WINDOWS_HOOK_ID,
@@ -69,7 +57,7 @@ impl RemoteWindow {
             SetWindowsHookExW(
                 hook_id,
                 hook_func,
-                module.map(|m| m.handle().into()),
+                module.map(|m| m.hmodule().into()),
                 self.tid(),
             )
         }?;

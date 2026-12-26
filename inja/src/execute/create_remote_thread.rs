@@ -5,7 +5,7 @@ use windows::Win32::System::Threading::CreateRemoteThread;
 use super::Executor;
 use crate::Result;
 use crate::inject::Payload;
-use crate::wrappers::{HandleWrapper as _, RemoteProcess, RemoteThread};
+use crate::wrappers::{RemoteProcess, RemoteThread};
 
 type CreateRemoteThreadFunc =
     unsafe extern "system" fn(*mut std::ffi::c_void) -> u32;

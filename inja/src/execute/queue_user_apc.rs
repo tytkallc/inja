@@ -1,5 +1,4 @@
 use dynasmrt::{DynasmApi, DynasmLabelApi, dynasm};
-use windows::Win32::Foundation::PAPCFUNC;
 
 use super::Executor;
 use crate::inject::{Payload, PreparedPayload};

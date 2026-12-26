@@ -11,7 +11,7 @@ use windows::core::PCWSTR;
 
 use crate::symbols::loader::SymbolLoader;
 use crate::to_wide;
-use crate::wrappers::{HandleWrapper as _, RemoteModule, RemoteProcess};
+use crate::wrappers::{RemoteModule, RemoteProcess};
 
 static DBGHELP_GLOBAL_INIT: OnceLock<()> = OnceLock::new();
 const MAX_SYM_NAME: usize = 2000;

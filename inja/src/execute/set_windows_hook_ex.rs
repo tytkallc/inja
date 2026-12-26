@@ -9,9 +9,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 use super::Executor;
 use crate::inject::{Payload, PreparedPayload};
-use crate::wrappers::{
-    HandleWrapper as _, Hook, LocalModule, RemoteAllocator, RemoteProcess,
-};
+use crate::wrappers::{Hook, LocalModule, RemoteAllocator, RemoteProcess};
 
 pub(super) struct SetWindowsHookExExecutor;
 
@@ -43,7 +41,7 @@ impl Executor for SetWindowsHookExExecutor {
             if hook.is_err() {
                 println!(
                     "Failed to install hook on window {:?} (thread id: {}): {:?}",
-                    window.handle(),
+                    window.hwnd(),
                     window.tid(),
                     hook.err()
                 );
@@ -52,7 +50,7 @@ impl Executor for SetWindowsHookExExecutor {
 
             println!(
                 "Installed hook on window {:?} (thread id: {})",
-                window.handle(),
+                window.hwnd(),
                 window.tid()
             );
             let space_key = WPARAM(VK_SPACE.0 as usize);

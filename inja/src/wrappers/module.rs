@@ -7,9 +7,8 @@ use windows::Win32::System::LibraryLoader::{
 use windows::core::{PCSTR, PCWSTR};
 
 use crate::to_wide;
-use crate::wrappers::HandleWrapper;
 
-pub trait Module: HandleWrapper {
+pub trait Module {
     fn get_func_addr(&self, func_name: &str) -> crate::Result<usize>;
 }
 
@@ -37,18 +36,6 @@ impl From<HMODULE> for LocalModule {
     }
 }
 
-impl HandleWrapper for LocalModule {
-    type HandleType = HMODULE;
-
-    fn handle(&self) -> Self::HandleType {
-        self.hmodule
-    }
-
-    fn handle_mut(&mut self) -> &mut Self::HandleType {
-        &mut self.hmodule
-    }
-}
-
 impl LocalModule {
     pub fn from_name(name: &str) -> crate::Result<Self> {
         let wide_name = to_wide(name);
@@ -56,6 +43,10 @@ impl LocalModule {
             unsafe { GetModuleHandleW(PCWSTR(wide_name.as_ptr())) }?;
 
         Ok(LocalModule { hmodule, base_addr: hmodule.0 as usize })
+    }
+
+    pub fn hmodule(&self) -> HMODULE {
+        self.hmodule
     }
 
     pub fn base_addr(&self) -> usize {
@@ -79,18 +70,6 @@ impl Module for RemoteModule {
         let offset = local_func_addr.wrapping_sub(local_module.base_addr());
 
         Ok(self.base_addr.wrapping_add(offset))
-    }
-}
-
-impl HandleWrapper for RemoteModule {
-    type HandleType = HMODULE;
-
-    fn handle(&self) -> Self::HandleType {
-        self.hmodule
-    }
-
-    fn handle_mut(&mut self) -> &mut Self::HandleType {
-        &mut self.hmodule
     }
 }
 
