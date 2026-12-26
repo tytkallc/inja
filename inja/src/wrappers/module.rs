@@ -6,14 +6,11 @@ use windows::Win32::System::LibraryLoader::{
 };
 use windows::core::{PCSTR, PCWSTR};
 
-use crate::utils::to_wide;
+use crate::to_wide;
 use crate::wrappers::HandleWrapper;
 
 pub trait Module: HandleWrapper {
-    fn get_func_addr(
-        &self,
-        func_name: &str,
-    ) -> Result<usize, Box<dyn std::error::Error>>;
+    fn get_func_addr(&self, func_name: &str) -> crate::Result<usize>;
 }
 
 pub struct LocalModule {
@@ -22,10 +19,7 @@ pub struct LocalModule {
 }
 
 impl Module for LocalModule {
-    fn get_func_addr(
-        &self,
-        func_name: &str,
-    ) -> Result<usize, Box<dyn std::error::Error>> {
+    fn get_func_addr(&self, func_name: &str) -> crate::Result<usize> {
         let func_name_cstr = CString::new(func_name)?;
         let address = unsafe {
             GetProcAddress(self.hmodule, PCSTR(func_name_cstr.as_ptr() as _))
@@ -56,7 +50,7 @@ impl HandleWrapper for LocalModule {
 }
 
 impl LocalModule {
-    pub fn from_name(name: &str) -> Result<Self, Box<dyn std::error::Error>> {
+    pub fn from_name(name: &str) -> crate::Result<Self> {
         let wide_name = to_wide(name);
         let hmodule =
             unsafe { GetModuleHandleW(PCWSTR(wide_name.as_ptr())) }?;
@@ -78,10 +72,7 @@ pub struct RemoteModule {
 }
 
 impl Module for RemoteModule {
-    fn get_func_addr(
-        &self,
-        func_name: &str,
-    ) -> Result<usize, Box<dyn std::error::Error>> {
+    fn get_func_addr(&self, func_name: &str) -> crate::Result<usize> {
         let local_module = LocalModule::from_name(&self.name)?;
         let local_func_addr = local_module.get_func_addr(func_name)?;
 

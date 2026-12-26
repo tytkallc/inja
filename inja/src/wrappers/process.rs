@@ -23,7 +23,7 @@ use windows::Win32::UI::WindowsAndMessaging::EnumWindows;
 use windows::core::BOOL;
 
 use super::RemoteAllocator;
-use crate::utils::to_wide;
+use crate::to_wide;
 use crate::wrappers::memory::AllocatedMemory;
 use crate::wrappers::module::RemoteModule;
 use crate::wrappers::window::RemoteWindow;
@@ -66,9 +66,7 @@ impl HandleWrapper for RemoteProcess {
 }
 
 impl RemoteProcess {
-    pub fn from_name(
-        process_name: &str,
-    ) -> Result<Self, Box<dyn std::error::Error>> {
+    pub fn from_name(process_name: &str) -> crate::Result<Self> {
         let mut snapshot = ProcessSnapshot::create()?;
 
         let found_entry = snapshot.find(|pe32| {
@@ -83,7 +81,7 @@ impl RemoteProcess {
         }
     }
 
-    fn from_pid(pid: u32) -> Result<Self, Box<dyn std::error::Error>> {
+    fn from_pid(pid: u32) -> crate::Result<Self> {
         let handle = unsafe {
             OpenProcess(
                 PROCESS_VM_OPERATION
@@ -98,9 +96,7 @@ impl RemoteProcess {
         Ok(Self { handle, pid })
     }
 
-    pub fn get_threads(
-        &self,
-    ) -> Result<Vec<RemoteThread>, Box<dyn std::error::Error>> {
+    pub fn get_threads(&self) -> crate::Result<Vec<RemoteThread>> {
         let snapshot = ThreadSnapshot::create()?;
         let found_threads =
             snapshot.filter(|te32| te32.th32OwnerProcessID == self.pid);
@@ -127,9 +123,7 @@ impl RemoteProcess {
         Ok(remote_threads)
     }
 
-    pub fn get_windows(
-        &self,
-    ) -> Result<Vec<RemoteWindow>, Box<dyn std::error::Error>> {
+    pub fn get_windows(&self) -> crate::Result<Vec<RemoteWindow>> {
         let mut enum_windows_data =
             EnumWindowsData { target_pid: self.pid, windows: Vec::new() };
 
@@ -164,7 +158,7 @@ impl RemoteProcess {
     pub fn query_info<T>(
         &self,
         info_class: PROCESSINFOCLASS,
-    ) -> Result<T, Box<dyn std::error::Error>> {
+    ) -> crate::Result<T> {
         let mut buffer: MaybeUninit<T> = MaybeUninit::uninit();
         let mut return_length: u32 = 0;
 
@@ -194,7 +188,7 @@ impl RemoteProcess {
         &self,
         addr: *const c_void,
         size: usize,
-    ) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    ) -> crate::Result<Vec<u8>> {
         let mut buffer = vec![0u8; size];
         unsafe {
             ReadProcessMemory(
@@ -211,7 +205,7 @@ impl RemoteProcess {
     pub unsafe fn read_struct<T>(
         &self,
         addr: *const c_void,
-    ) -> Result<T, Box<dyn std::error::Error>> {
+    ) -> crate::Result<T> {
         let mut buffer: MaybeUninit<T> = MaybeUninit::uninit();
         let size = std::mem::size_of::<T>();
 
@@ -232,7 +226,7 @@ impl RemoteProcess {
     pub fn write_wide_string(
         &self,
         s: &str,
-    ) -> Result<AllocatedMemory, Box<dyn std::error::Error>> {
+    ) -> crate::Result<AllocatedMemory> {
         let mut wide = to_wide(s);
         if *wide.last().unwrap_or(&0) != 0u16 {
             wide.push(0); // null-terminate if not already
@@ -251,7 +245,7 @@ impl RemoteProcess {
     pub fn get_module(
         &self,
         module_name: &str,
-    ) -> Result<RemoteModule, Box<dyn std::error::Error>> {
+    ) -> crate::Result<RemoteModule> {
         let mut snapshot = ModuleSnapshot::create(self.pid)?;
         let found_entry = snapshot.find(|me32| {
             // find first null character
@@ -301,17 +295,12 @@ impl RemoteProcess {
         }
     }
 
-    pub fn get_process_cookie(
-        &self,
-    ) -> Result<usize, Box<dyn std::error::Error>> {
+    pub fn get_process_cookie(&self) -> crate::Result<usize> {
         let cookie: u32 = self.query_info(ProcessCookie)?;
         Ok(cookie as usize)
     }
 
-    pub fn encode_pointer(
-        &self,
-        encoded_ptr: usize,
-    ) -> Result<usize, Box<dyn std::error::Error>> {
+    pub fn encode_pointer(&self, encoded_ptr: usize) -> crate::Result<usize> {
         let cookie = self.get_process_cookie()?;
 
         let xored = encoded_ptr ^ cookie;
@@ -319,10 +308,7 @@ impl RemoteProcess {
         Ok(encoded)
     }
 
-    pub fn decode_pointer(
-        &self,
-        raw_ptr: usize,
-    ) -> Result<usize, Box<dyn std::error::Error>> {
+    pub fn decode_pointer(&self, raw_ptr: usize) -> crate::Result<usize> {
         let cookie = self.get_process_cookie()?;
 
         let rotated = raw_ptr.rotate_left((cookie & 0x3F) as u32);
@@ -341,7 +327,7 @@ impl RemoteProcess {
         &self,
         addr: *mut c_void,
         data: &[u8],
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    ) -> crate::Result<()> {
         unsafe {
             WriteProcessMemory(
                 self.handle(),
@@ -362,7 +348,7 @@ impl RemoteProcess {
         &self,
         addr: *mut c_void,
         data: &T,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    ) -> crate::Result<()> {
         let bytes = unsafe {
             std::slice::from_raw_parts(
                 data as *const T as *const u8,
@@ -379,7 +365,7 @@ impl RemoteProcess {
         addr: *mut c_void,
         size: usize,
         prot: PAGE_PROTECTION_FLAGS,
-    ) -> Result<PAGE_PROTECTION_FLAGS, Box<dyn std::error::Error>> {
+    ) -> crate::Result<PAGE_PROTECTION_FLAGS> {
         let mut old_prot = PAGE_PROTECTION_FLAGS::default();
         unsafe {
             VirtualProtectEx(self.handle(), addr, size, prot, &mut old_prot)?;
@@ -387,7 +373,7 @@ impl RemoteProcess {
         Ok(old_prot)
     }
 
-    pub fn is_using_veh(&self) -> Result<bool, Box<dyn std::error::Error>> {
+    pub fn is_using_veh(&self) -> crate::Result<bool> {
         let pbi = self.query_info::<PROCESS_BASIC_INFORMATION>(
             ProcessBasicInformation,
         )?;
@@ -430,7 +416,7 @@ impl RemoteAllocator for RemoteProcess {
         &self,
         size: usize,
         exec: bool,
-    ) -> Result<AllocatedMemory, Box<dyn std::error::Error>> {
+    ) -> crate::Result<AllocatedMemory> {
         let prot = if exec { PAGE_EXECUTE_READWRITE } else { PAGE_READWRITE };
         let addr = unsafe {
             VirtualAllocEx(

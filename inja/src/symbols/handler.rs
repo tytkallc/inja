@@ -10,7 +10,7 @@ use windows::Win32::System::Diagnostics::Debug::{
 use windows::core::PCWSTR;
 
 use crate::symbols::loader::SymbolLoader;
-use crate::utils::to_wide;
+use crate::to_wide;
 use crate::wrappers::{HandleWrapper as _, RemoteModule, RemoteProcess};
 
 static DBGHELP_GLOBAL_INIT: OnceLock<()> = OnceLock::new();
@@ -23,9 +23,7 @@ pub struct SymbolHandler<'a> {
 }
 
 impl<'a> SymbolHandler<'a> {
-    pub fn new(
-        process: &'a RemoteProcess,
-    ) -> Result<Self, Box<dyn std::error::Error>> {
+    pub fn new(process: &'a RemoteProcess) -> crate::Result<Self> {
         DBGHELP_GLOBAL_INIT.get_or_init(|| {
             unsafe {
                 SymSetOptions(
@@ -55,10 +53,7 @@ impl<'a> SymbolHandler<'a> {
         })
     }
 
-    fn load_symbols(
-        &self,
-        module: &RemoteModule,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    fn load_symbols(&self, module: &RemoteModule) -> crate::Result<()> {
         if self.loaded_modules.borrow().contains(&module.base_addr()) {
             return Ok(());
         }
@@ -101,7 +96,7 @@ impl<'a> SymbolHandler<'a> {
         &self,
         module: &RemoteModule,
         symbol_name: &str,
-    ) -> Result<usize, Box<dyn std::error::Error>> {
+    ) -> crate::Result<usize> {
         self.load_symbols(module)?;
 
         let buffer_size = std::mem::size_of::<SYMBOL_INFOW>()

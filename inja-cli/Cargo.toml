@@ -14,7 +14,9 @@ path = "src/main.rs"
 
 [dependencies]
 clap = { version = "4.5", features = ["derive"] }
+strum = { version = "0.28", features = ["derive"] }
 inja = { path = "../inja" }
+anyhow = "1"
 
 [build-dependencies]
 winresource = "0.1"

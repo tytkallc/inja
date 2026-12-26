@@ -16,7 +16,12 @@ pub struct RemoteHook {
 impl Drop for RemoteHook {
     fn drop(&mut self) {
         unsafe {
-            let _ = UnhookWindowsHookEx(self.hook);
+            if let Err(e) = UnhookWindowsHookEx(self.hook) {
+                eprintln!(
+                    "UnhookWindowsHookEx failed for hook {:?}, error: {}",
+                    self.hook, e
+                );
+            }
         }
     }
 }
@@ -59,7 +64,7 @@ impl RemoteWindow {
         hook_id: WINDOWS_HOOK_ID,
         hook_func: Option<Hook>,
         module: Option<&LocalModule>,
-    ) -> Result<RemoteHook, Box<dyn std::error::Error>> {
+    ) -> crate::Result<RemoteHook> {
         let hhook = unsafe {
             SetWindowsHookExW(
                 hook_id,
@@ -72,7 +77,7 @@ impl RemoteWindow {
         Ok(RemoteHook { hook: hhook })
     }
 
-    pub fn set_foreground(&self) -> Result<(), Box<dyn std::error::Error>> {
+    pub fn set_foreground(&self) -> crate::Result<()> {
         unsafe { SetForegroundWindow(self.hwnd) }.ok().map_err(|e| e.into())
     }
 

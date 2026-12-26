@@ -7,7 +7,7 @@ use windows::Win32::Foundation::NTSTATUS;
 use windows::Win32::System::Threading::THREAD_ALL_ACCESS;
 
 use super::Executor;
-use crate::payload::Payload;
+use crate::inject::Payload;
 use crate::wrappers::{
     HandleWrapper as _, LocalModule, Module as _, RemoteProcess, RemoteThread,
 };
@@ -32,7 +32,7 @@ impl Executor for NtCreateThreadExExecutor {
     fn execute(
         remote_process: &mut RemoteProcess,
         payload: Box<dyn Payload>,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    ) -> crate::Result<()> {
         let ntdll = LocalModule::from_name("ntdll.dll")?;
         let address = ntdll.get_func_addr("NtCreateThreadEx")?;
         let create_thread_ex_func = unsafe {

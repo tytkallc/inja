@@ -1,68 +1,85 @@
-use std::{path::PathBuf};
+use std::path::PathBuf;
 use std::process::exit;
+use std::str::FromStr;
 
-use clap::{Parser, builder::{PossibleValuesParser, TypedValueParser}};
+use clap::{Parser, ValueEnum};
 use inja::{ExecMethod, InjectionMethod, Injector};
 
 #[derive(Parser, Debug)]
 struct Args {
     dll_path: PathBuf, // gotta resolve it into full path
-
-    process_name: String,
-
     // TODO: add example flag support
     // path not needed if we running embedded example dll
     // #[arg(long, conflicts_with = "dll_path")]
     // example: bool,
+    process_name: String,
+
     #[clap(
         short, long,
-        default_value_t = ExecMethod::CreateRemoteThread,
-        value_parser = PossibleValuesParser::new(ExecMethod::VALUES)
-            .try_map(|s| s.parse::<ExecMethod>())
+        default_value_t = InjectArg::LoadLibraryW,
     )]
-    execution_method: ExecMethod,
+    injection_method: InjectArg,
+
+    #[clap(
+        short, long,
+        default_value_t = ExecArg::CreateRemoteThread,
+    )]
+    execution_method: ExecArg,
 }
 
-// #[derive(Debug, Clone, Copy, ValueEnum)]
-// #[value(rename_all = "kebab-case")]
-// pub enum ExecArg {
-//     #[value(aliases = ["rt", "remote-thread"])]
-//     CreateRemoteThread,
-//     #[value(aliases = ["nt", "nt-thread"])]
-//     NtCreateThreadEx,
-//     #[value(alias = "hijack")]
-//     ThreadHijack,
-//     #[value(aliases = ["hook", "window-hook"])]
-//     SetWindowsHookEx,
-//     #[value(alias = "kct")]
-//     KernelCallbackTable,
-//     #[value(alias = "apc")]
-//     QueueUserAPC,
-//     #[value(alias = "veh")]
-//     FakeVeh,
-// }
+#[derive(Debug, Clone, Copy, ValueEnum, strum::Display)]
+#[value(rename_all = "kebab-case")]
+#[strum(serialize_all = "kebab-case")]
+enum InjectArg {
+    #[value(aliases = ["load", "load-lib", "load-library"])]
+    LoadLibraryW,
+    #[value(aliases = ["ldr", "ldr-load"])]
+    LdrLoadDll,
+    #[value(aliases = ["ldrp", "ldrp-load"])]
+    LdrpLoadDll,
+}
 
-// impl From<ExecArg> for ExecMethod {
-//     fn from(value: ExecArg) -> Self {
-//         match value {
-//             ExecArg::CreateRemoteThread => {
-//                 ExecMethod::CreateRemoteThread
-//             }
-//             ExecArg::NtCreateThreadEx => {
-//                 ExecMethod::NtCreateThreadEx
-//             }
-//             ExecArg::ThreadHijack => ExecMethod::ThreadHijack,
-//             ExecArg::SetWindowsHookEx => {
-//                 ExecMethod::SetWindowsHookEx
-//             }
-//             ExecArg::KernelCallbackTable => {
-//                 ExecMethod::KernelCallbackTable
-//             }
-//             ExecArg::QueueUserAPC => ExecMethod::QueueUserAPC,
-//             ExecArg::FakeVeh => ExecMethod::FakeVeh,
-//         }
-//     }
-// }
+impl TryFrom<InjectArg> for InjectionMethod {
+    type Error = anyhow::Error;
+
+    // todo: kind of a workaround to reduce boilerplate, but think if thuis is
+    // correct way to do it
+    fn try_from(value: InjectArg) -> Result<Self, Self::Error> {
+        let inject = Self::from_str(&value.to_string())?;
+        Ok(inject)
+    }
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum, strum::Display)]
+#[value(rename_all = "kebab-case")]
+#[strum(serialize_all = "kebab-case")]
+enum ExecArg {
+    #[value(aliases = ["rt", "remote-thread"])]
+    CreateRemoteThread,
+    #[value(aliases = ["nt", "nt-thread"])]
+    NtCreateThreadEx,
+    #[value(alias = "hijack")]
+    ThreadHijack,
+    #[value(aliases = ["hook", "window-hook"])]
+    SetWindowsHookEx,
+    #[value(alias = "kct")]
+    KernelCallbackTable,
+    #[value(alias = "apc")]
+    QueueUserAPC,
+    #[value(alias = "veh")]
+    FakeVeh,
+}
+
+impl TryFrom<ExecArg> for ExecMethod {
+    type Error = anyhow::Error;
+
+    // todo: kind of a workaround to reduce boilerplate, but think if thuis is
+    // correct way to do it
+    fn try_from(value: ExecArg) -> Result<Self, Self::Error> {
+        let exec = Self::from_str(&value.to_string())?;
+        Ok(exec)
+    }
+}
 
 fn main() {
     let args = Args::parse();
@@ -75,6 +92,11 @@ fn main() {
         }
     };
 
+    if !absolute_dll_path.exists() {
+        eprintln!("File {} doesn't exists", absolute_dll_path.display());
+        exit(1);
+    }
+
     let mut injector = match Injector::new(&args.process_name) {
         Ok(inj) => inj,
         Err(e) => {
@@ -84,16 +106,17 @@ fn main() {
     };
 
     println!(
-        "Injecting {} into {} using strategy: {}",
+        "Injecting {} into {} using injection: {} and execution: {}",
         absolute_dll_path.display(),
         args.process_name,
+        args.injection_method,
         args.execution_method
     );
 
     if let Err(e) = injector.inject(
         &absolute_dll_path,
-        InjectionMethod::LoadLibraryW,
-        args.execution_method,
+        args.injection_method.try_into().unwrap(),
+        args.execution_method.try_into().unwrap(),
     ) {
         eprintln!("Injection failed: {e}");
         exit(1);
