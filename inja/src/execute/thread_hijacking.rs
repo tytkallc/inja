@@ -10,7 +10,7 @@ impl Executor for ThreadHijackExecutor {
     fn execute(
         remote_process: &mut RemoteProcess,
         payload: Box<dyn Payload>,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    ) -> crate::Result<()> {
         let mut threads = remote_process.get_threads()?; // todo: look for a better thread
         println!("Found {} threads", threads.len());
         let mut remote_thread = threads.pop().ok_or("No threads found")?;
@@ -41,7 +41,7 @@ impl Executor for ThreadHijackExecutor {
 fn build_shcode(
     payload: PreparedPayload,
     original_rip: u64,
-) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+) -> crate::Result<Vec<u8>> {
     let mut ops = dynasmrt::x64::Assembler::new()?;
 
     dynasm!(ops

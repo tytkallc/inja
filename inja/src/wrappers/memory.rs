@@ -28,7 +28,7 @@ impl AllocatedMemory {
     pub fn write(
         &self,
         data: &[u8],
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    ) -> crate::Result<()> {
         if data.len() > self.size {
             return Err("Data is larger than allocated memory block.".into());
         }
@@ -44,7 +44,7 @@ impl AllocatedMemory {
         Ok(())
     }
 
-    pub fn flush_icache(&self) -> Result<(), Box<dyn std::error::Error>> {
+    pub fn flush_icache(&self) -> crate::Result<()> {
         unsafe {
             FlushInstructionCache(
                 self.process_handle,
@@ -58,7 +58,7 @@ impl AllocatedMemory {
     pub fn write_struct<T: Sized>(
         &self,
         data: &T,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    ) -> crate::Result<()> {
         let size = std::mem::size_of_val(data);
         if size > self.size {
             return Err(
@@ -94,5 +94,5 @@ pub trait RemoteAllocator {
         &self,
         size: usize,
         exec: bool,
-    ) -> Result<AllocatedMemory, Box<dyn std::error::Error>>;
+    ) -> crate::Result<AllocatedMemory>;
 }

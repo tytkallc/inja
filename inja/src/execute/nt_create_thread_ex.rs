@@ -32,7 +32,7 @@ impl Executor for NtCreateThreadExExecutor {
     fn execute(
         remote_process: &mut RemoteProcess,
         payload: Box<dyn Payload>,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    ) -> crate::Result<()> {
         let ntdll = LocalModule::from_name("ntdll.dll")?;
         let address = ntdll.get_func_addr("NtCreateThreadEx")?;
         let create_thread_ex_func = unsafe {
@@ -67,8 +67,7 @@ impl Executor for NtCreateThreadExExecutor {
             return Err(format!(
                 "NtCreateThreadEx failed with NTSTATUS: {:#x}",
                 ntstatus.0
-            )
-            .into());
+            ).into())
         }
 
         remote_thread

@@ -1,5 +1,6 @@
 use crate::inject::Payload;
 use crate::wrappers::RemoteProcess;
+use crate::Result;
 
 mod create_remote_thread;
 mod fake_veh;
@@ -37,7 +38,7 @@ pub trait Executor {
     fn execute(
         remote_process: &mut RemoteProcess,
         payload: Box<dyn Payload>,
-    ) -> Result<(), Box<dyn std::error::Error>>;
+    ) -> Result<()>;
 }
 
 impl ExecMethod {
@@ -45,7 +46,7 @@ impl ExecMethod {
         &self,
         process: &mut RemoteProcess,
         payload: Box<dyn Payload>,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    ) -> Result<()> {
         match self {
             ExecMethod::CreateRemoteThread => {
                 CreateRemoteThreadExecutor::execute(process, payload)

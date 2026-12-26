@@ -36,6 +36,7 @@ windows = {workspace = true, features = [
 "Wdk_System_SystemServices",
 "Win32_System_WindowsProgramming",
 ]}
+thiserror = "2.0.24"
 
 [package.metadata.winresource]
 CompanyName = "tytkallc"

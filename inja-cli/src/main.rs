@@ -31,7 +31,7 @@ struct Args {
 #[value(rename_all = "kebab-case")]
 #[strum(serialize_all = "kebab-case")]
 enum InjectArg {
-    #[value(aliases = ["load", "load-lib"])]
+    #[value(aliases = ["load", "load-lib", "load-library"])]
     LoadLibraryW,
     #[value(aliases = ["ldr", "ldr-load"])]
     LdrLoadDll,
@@ -40,7 +40,7 @@ enum InjectArg {
 }
 
 impl TryFrom<InjectArg> for InjectionMethod {
-    type Error = Box<dyn std::error::Error>;
+    type Error = anyhow::Error;
 
     // todo: kind of a workaround to reduce boilerplate, but think if thuis is
     // correct way to do it
@@ -71,7 +71,7 @@ enum ExecArg {
 }
 
 impl TryFrom<ExecArg> for ExecMethod {
-    type Error = Box<dyn std::error::Error>;
+    type Error = anyhow::Error;
 
     // todo: kind of a workaround to reduce boilerplate, but think if thuis is
     // correct way to do it

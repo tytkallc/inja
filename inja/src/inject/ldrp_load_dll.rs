@@ -1,9 +1,9 @@
 use std::{ffi::c_void, path::Path, ptr::null_mut};
 
 use dynasmrt::{dynasm, DynasmApi};
-use windows::{Win32::{Foundation::{HANDLE, UNICODE_STRING}, System::WindowsProgramming::LDR_DATA_TABLE_ENTRY}, core::PCWSTR};
+use windows::{Win32::{Foundation::{UNICODE_STRING}, System::WindowsProgramming::LDR_DATA_TABLE_ENTRY}, core::PCWSTR};
 
-use crate::{inject::{Payload, PreparedPayload}, symbols::SymbolHandler, utils::to_wide, wrappers::{Module as _, RemoteAllocator as _, RemoteProcess}};
+use crate::{inject::{Payload, PreparedPayload}, symbols::SymbolHandler, to_wide, wrappers::{Module as _, RemoteAllocator as _, RemoteProcess}};
 
 
 // needed for win10_1511
@@ -26,18 +26,18 @@ impl LdrpLoadDll {
     pub fn new(
         process: &mut RemoteProcess,
         dll_path: &Path,
-    ) -> Result<Self, Box<dyn std::error::Error>> {
+    ) -> crate::Result<Self> {
         let symbol_handler = SymbolHandler::new(process)?;
         let remote_module = process.get_module("ntdll.dll")?;
         let ldrp_load_addr = symbol_handler
             .get_symbol_address(&remote_module, "LdrpLoadDll")?;
 
         let dll_path_str =
-            dll_path.to_str().ok_or("Couldnt convert path to &str")?;
+            dll_path.to_str().ok_or(crate::InjaError::PathToStr)?;
         Ok(Self { ldrp_load_addr, dll_path: dll_path_str.to_string() })
     }
 
-    fn shellcode(&self, process: &mut RemoteProcess) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    fn shellcode(&self, process: &mut RemoteProcess) -> crate::Result<Vec<u8>> {
         let dll_path_mem_alloc = process.write_wide_string(&self.dll_path)?;
 
         let dll_path_wide = to_wide(&self.dll_path);
@@ -100,7 +100,7 @@ impl Payload for LdrpLoadDll {
     fn prepare(
         self: Box<Self>,
         process: &mut RemoteProcess,
-    ) -> Result<super::PreparedPayload, Box<dyn std::error::Error>> {
+    ) -> crate::Result<super::PreparedPayload> {
         let this = *self;
 
         let shellcode = this.shellcode(process)?;

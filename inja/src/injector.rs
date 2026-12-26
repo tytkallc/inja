@@ -11,7 +11,7 @@ pub struct Injector {
 impl Injector {
     pub fn new(
         process_name: &str,
-    ) -> Result<Self, Box<dyn std::error::Error>> {
+    ) -> crate::Result<Self> {
         let process = RemoteProcess::from_name(process_name)?;
         Ok(Injector { process })
     }
@@ -21,7 +21,7 @@ impl Injector {
         dll_path: &Path,
         injection: InjectionMethod,
         execution: ExecMethod,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    ) -> crate::Result<()> {
         if !dll_path.exists() {
             // fixme: we should sheck that a bit higher tbh
             return Err("dll doesnt exist".into());

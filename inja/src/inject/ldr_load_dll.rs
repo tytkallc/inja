@@ -4,7 +4,7 @@ use dynasmrt::{DynasmApi, dynasm};
 use windows::Win32::Foundation::{HANDLE, UNICODE_STRING};
 
 use crate::inject::{Payload, PreparedPayload};
-use crate::utils::to_wide;
+use crate::to_wide;
 use crate::wrappers::{Module as _, RemoteAllocator as _, RemoteProcess};
 
 pub struct LdrLoadDll {
@@ -16,19 +16,19 @@ impl LdrLoadDll {
     pub fn new(
         process: &mut RemoteProcess,
         dll_path: &Path,
-    ) -> Result<Self, Box<dyn std::error::Error>> {
+    ) -> crate::Result<Self> {
         let ntdll_mod = process.get_module("ntdll.dll")?;
         let ldr_load_addr = ntdll_mod.get_func_addr("LdrLoadDll")?;
 
         let dll_path_str =
-            dll_path.to_str().ok_or("Couldnt convert path to &str")?;
+            dll_path.to_str().ok_or(crate::InjaError::PathToStr)?;
         Ok(Self { ldr_load_addr, dll_path: dll_path_str.to_string() })
     }
 
     fn shellcode(
         &self,
         process: &mut RemoteProcess,
-    ) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    ) -> crate::Result<Vec<u8>> {
         let dll_path_mem_alloc = process.write_wide_string(&self.dll_path)?;
 
         let dll_path_wide = to_wide(&self.dll_path);
@@ -82,7 +82,7 @@ impl Payload for LdrLoadDll {
     fn prepare(
         self: Box<Self>,
         process: &mut RemoteProcess,
-    ) -> Result<PreparedPayload, Box<dyn std::error::Error>> {
+    ) -> crate::Result<PreparedPayload> {
         let this = *self;
 
         let shellcode = this.shellcode(process)?;

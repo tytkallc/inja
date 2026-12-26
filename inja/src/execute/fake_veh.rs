@@ -11,6 +11,7 @@ use windows::Win32::System::Memory::{
 };
 use windows::Win32::System::Threading::PROCESS_BASIC_INFORMATION;
 
+use crate::Result;
 use crate::execute::Executor;
 use crate::inject::{Payload, PreparedPayload};
 use crate::symbols::SymbolHandler;
@@ -25,7 +26,7 @@ impl Executor for FakeVeh {
     fn execute(
         remote_process: &mut RemoteProcess,
         payload: Box<dyn Payload>,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    ) -> Result<()> {
         let symbol_handler = SymbolHandler::new(remote_process)?;
         let remote_module = remote_process.get_module("ntdll.dll")?;
         let veh_list_addr = symbol_handler
@@ -189,7 +190,7 @@ fn build_shcode(
     payload: PreparedPayload,
     fake_entry_addr: u64,
     list_head_addr: u64,
-) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+) -> Result<Vec<u8>> {
     let mut ops: dynasmrt::Assembler<dynasmrt::x64::X64Relocation> =
         dynasmrt::x64::Assembler::new()?;
 

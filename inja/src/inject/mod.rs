@@ -28,7 +28,7 @@ pub trait Payload {
     fn prepare(
         self: Box<Self>,
         process: &mut RemoteProcess,
-    ) -> Result<PreparedPayload, Box<dyn std::error::Error>>;
+    ) -> crate::Result<PreparedPayload>;
 }
 
 #[derive(Debug, Default, strum::Display, strum::EnumString)]
@@ -45,7 +45,7 @@ impl InjectionMethod {
         &self,
         process: &mut RemoteProcess,
         dll_path: &Path,
-    ) -> Result<Box<dyn Payload>, Box<dyn std::error::Error>> {
+    ) -> crate::Result<Box<dyn Payload>> {
         let payload: Box<dyn Payload> = match self {
             Self::LoadLibraryW => {
                 Box::new(LoadLibraryW::new(process, dll_path)?)

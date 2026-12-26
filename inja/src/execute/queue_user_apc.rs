@@ -11,7 +11,7 @@ impl Executor for QueueUserAPCExecutor {
     fn execute(
         remote_process: &mut RemoteProcess,
         payload: Box<dyn Payload>,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    ) -> crate::Result<()> {
         // 1. get & enumerate threads of remote proc
         let threads = remote_process.get_threads()?;
         println!("Found {} threads", threads.len());

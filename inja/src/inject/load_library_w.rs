@@ -14,13 +14,13 @@ impl LoadLibraryW {
     pub fn new(
         process: &RemoteProcess, // shouldn't mutate process
         dll_path: &Path,
-    ) -> Result<Self, Box<dyn std::error::Error>> {
+    ) -> crate::Result<Self> {
         // fixme: move this to prepare
         let kernel32_mod = process.get_module("kernel32.dll")?;
         let load_library_addr = kernel32_mod.get_func_addr("LoadLibraryW")?;
 
         let dll_path_str =
-            dll_path.to_str().ok_or("Couldnt convert path to &str")?;
+            dll_path.to_str().ok_or(crate::InjaError::PathToStr)?;
 
         Ok(Self { load_library_addr, dll_path: dll_path_str.to_string() })
     }
@@ -28,7 +28,7 @@ impl LoadLibraryW {
     fn shellcode(
         &self,
         process: &mut RemoteProcess,
-    ) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    ) -> crate::Result<Vec<u8>> {
         let dll_path_alloc = process.write_wide_string(&self.dll_path)?;
 
         let mut ops: dynasmrt::Assembler<dynasmrt::x64::X64Relocation> =
@@ -57,7 +57,7 @@ impl Payload for LoadLibraryW {
     fn prepare(
         self: Box<Self>,
         process: &mut RemoteProcess,
-    ) -> Result<PreparedPayload, Box<dyn std::error::Error>> {
+    ) -> crate::Result<PreparedPayload> {
         let this = *self;
 
         let shellcode = this.shellcode(process)?;

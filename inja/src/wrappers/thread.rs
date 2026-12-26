@@ -59,12 +59,12 @@ impl RemoteThread {
     pub fn open(
         tid: u32,
         desired_access: THREAD_ACCESS_RIGHTS,
-    ) -> Result<Self, Box<dyn std::error::Error>> {
+    ) -> crate::Result<Self> {
         let handle = unsafe { OpenThread(desired_access, false, tid) }?;
         Ok(Self { handle, tid, suspended: false })
     }
 
-    pub fn suspend(&mut self) -> Result<(), Box<dyn std::error::Error>> {
+    pub fn suspend(&mut self) -> crate::Result<()> {
         if self.suspended {
             return Ok(());
         }
@@ -75,7 +75,7 @@ impl RemoteThread {
         Ok(())
     }
 
-    pub fn resume(&mut self) -> Result<(), Box<dyn std::error::Error>> {
+    pub fn resume(&mut self) -> crate::Result<()> {
         if !self.suspended {
             return Ok(());
         }
@@ -88,7 +88,7 @@ impl RemoteThread {
 
     pub fn get_context(
         &self,
-    ) -> Result<Align16<CONTEXT>, Box<dyn std::error::Error>> {
+    ) -> crate::Result<Align16<CONTEXT>> {
         let mut context = Align16(CONTEXT {
             ContextFlags: CONTEXT_ALL_AMD64
                 | CONTEXT_FULL_AMD64
@@ -106,7 +106,7 @@ impl RemoteThread {
     pub fn set_context(
         &self,
         context: &Align16<CONTEXT>,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    ) -> crate::Result<()> {
         if unsafe { SetThreadContext(self.handle, &context.0) }.is_err() {
             return Err("SetThreadContext failed".into());
         }
@@ -116,7 +116,7 @@ impl RemoteThread {
     pub fn wait_until_active(
         &self,
         timeout: Duration,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    ) -> crate::Result<()> {
         let result = unsafe {
             windows::Win32::System::Threading::WaitForSingleObject(
                 self.handle,
@@ -136,7 +136,7 @@ impl RemoteThread {
         &self,
         apc_fn_addr: PAPCFUNC,
         apc_param: usize,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    ) -> crate::Result<()> {
         let result =
             unsafe { QueueUserAPC(apc_fn_addr, self.handle, apc_param) };
         if result == 0 {

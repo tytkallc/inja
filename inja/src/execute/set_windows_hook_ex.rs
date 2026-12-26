@@ -16,7 +16,7 @@ impl Executor for SetWindowsHookExExecutor {
     fn execute(
         remote_process: &mut RemoteProcess,
         payload: Box<dyn Payload>,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    ) -> crate::Result<()> {
         let windows = remote_process.get_windows()?;
         println!("Found {} windows in target process", windows.len());
 
