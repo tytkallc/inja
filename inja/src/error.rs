@@ -23,7 +23,7 @@ pub enum InjaError {
     PathToStr,
 
     #[error("Error encountered: {0}")]
-    Other(String)
+    Other(String),
 }
 
 impl From<&str> for InjaError {

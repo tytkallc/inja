@@ -25,10 +25,7 @@ impl AllocatedMemory {
         self.base_address
     }
 
-    pub fn write(
-        &self,
-        data: &[u8],
-    ) -> crate::Result<()> {
+    pub fn write(&self, data: &[u8]) -> crate::Result<()> {
         if data.len() > self.size {
             return Err("Data is larger than allocated memory block.".into());
         }
@@ -55,10 +52,7 @@ impl AllocatedMemory {
         Ok(())
     }
 
-    pub fn write_struct<T: Sized>(
-        &self,
-        data: &T,
-    ) -> crate::Result<()> {
+    pub fn write_struct<T: Sized>(&self, data: &T) -> crate::Result<()> {
         let size = std::mem::size_of_val(data);
         if size > self.size {
             return Err(

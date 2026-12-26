@@ -1,6 +1,6 @@
+use crate::Result;
 use crate::inject::Payload;
 use crate::wrappers::RemoteProcess;
-use crate::Result;
 
 mod create_remote_thread;
 mod fake_veh;

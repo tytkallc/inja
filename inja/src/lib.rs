@@ -5,12 +5,11 @@ mod injector;
 mod symbols;
 mod wrappers;
 
+pub use error::InjaError;
+use error::Result;
 pub use execute::{ExecMethod, Executor};
 pub use inject::InjectionMethod;
 pub use injector::Injector;
-
-use error::Result;
-pub use error::InjaError;
 
 type Shellcode = Vec<u8>;
 

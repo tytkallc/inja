@@ -9,9 +9,7 @@ pub struct Injector {
 }
 
 impl Injector {
-    pub fn new(
-        process_name: &str,
-    ) -> crate::Result<Self> {
+    pub fn new(process_name: &str) -> crate::Result<Self> {
         let process = RemoteProcess::from_name(process_name)?;
         Ok(Injector { process })
     }

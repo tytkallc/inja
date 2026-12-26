@@ -67,7 +67,8 @@ impl Executor for NtCreateThreadExExecutor {
             return Err(format!(
                 "NtCreateThreadEx failed with NTSTATUS: {:#x}",
                 ntstatus.0
-            ).into())
+            )
+            .into());
         }
 
         remote_thread

@@ -1,10 +1,16 @@
-use std::{ffi::c_void, path::Path, ptr::null_mut};
+use std::ffi::c_void;
+use std::path::Path;
+use std::ptr::null_mut;
 
-use dynasmrt::{dynasm, DynasmApi};
-use windows::{Win32::{Foundation::{UNICODE_STRING}, System::WindowsProgramming::LDR_DATA_TABLE_ENTRY}, core::PCWSTR};
+use dynasmrt::{DynasmApi, dynasm};
+use windows::Win32::Foundation::UNICODE_STRING;
+use windows::Win32::System::WindowsProgramming::LDR_DATA_TABLE_ENTRY;
+use windows::core::PCWSTR;
 
-use crate::{inject::{Payload, PreparedPayload}, symbols::SymbolHandler, to_wide, wrappers::{Module as _, RemoteAllocator as _, RemoteProcess}};
-
+use crate::inject::{Payload, PreparedPayload};
+use crate::symbols::SymbolHandler;
+use crate::to_wide;
+use crate::wrappers::{Module as _, RemoteAllocator as _, RemoteProcess};
 
 // needed for win10_1511
 #[repr(C)]
@@ -19,7 +25,7 @@ struct LdrpPathSearchContext {
 
 pub struct LdrpLoadDll {
     ldrp_load_addr: usize,
-    dll_path: String
+    dll_path: String,
 }
 
 impl LdrpLoadDll {
@@ -37,7 +43,10 @@ impl LdrpLoadDll {
         Ok(Self { ldrp_load_addr, dll_path: dll_path_str.to_string() })
     }
 
-    fn shellcode(&self, process: &mut RemoteProcess) -> crate::Result<crate::Shellcode> {
+    fn shellcode(
+        &self,
+        process: &mut RemoteProcess,
+    ) -> crate::Result<crate::Shellcode> {
         let dll_path_mem_alloc = process.write_wide_string(&self.dll_path)?;
 
         let dll_path_wide = to_wide(&self.dll_path);
@@ -59,14 +68,25 @@ impl LdrpLoadDll {
         }
 
         let mut search_path_ctx = LdrpPathSearchContext::default();
-        //search_path_ctx.orginal_full_dll_name = PCWSTR(dll_path_mem_alloc.as_ptr() as *mut u16);
-        
-        let search_ctx_alloc = process.alloc(size_of::<LdrpPathSearchContext>(), false)?;
-        unsafe { process.write_struct(search_ctx_alloc.as_ptr(), &search_path_ctx)?; }
+        //search_path_ctx.orginal_full_dll_name =
+        // PCWSTR(dll_path_mem_alloc.as_ptr() as *mut u16);
+
+        let search_ctx_alloc =
+            process.alloc(size_of::<LdrpPathSearchContext>(), false)?;
+        unsafe {
+            process
+                .write_struct(search_ctx_alloc.as_ptr(), &search_path_ctx)?;
+        }
 
         let ldr_data_table_entry_ptr: *mut LDR_DATA_TABLE_ENTRY = null_mut();
-        let ldr_data_table_entry_ptr_alloc = process.alloc(size_of::<*mut LDR_DATA_TABLE_ENTRY>(), false)?;
-        (unsafe { process.write_struct(ldr_data_table_entry_ptr_alloc.as_ptr(), &ldr_data_table_entry_ptr) })?;
+        let ldr_data_table_entry_ptr_alloc =
+            process.alloc(size_of::<*mut LDR_DATA_TABLE_ENTRY>(), false)?;
+        (unsafe {
+            process.write_struct(
+                ldr_data_table_entry_ptr_alloc.as_ptr(),
+                &ldr_data_table_entry_ptr,
+            )
+        })?;
 
         let mut ops: dynasmrt::Assembler<dynasmrt::x64::X64Relocation> =
             dynasmrt::x64::Assembler::new()?;
@@ -78,7 +98,7 @@ impl LdrpLoadDll {
         ; mov rcx, QWORD dll_path_unicode_alloc.as_ptr() as i64   //; arg1: dll name unicode
         ; mov rdx, QWORD  search_ctx_alloc.as_ptr() as i64        // arg2: search ctx
         ; mov r8, 0 // arg3: load ctx flags
-        ; mov r9, QWORD ldr_data_table_entry_ptr_alloc.as_ptr() as i64 // arg4: (out) data table entry 
+        ; mov r9, QWORD ldr_data_table_entry_ptr_alloc.as_ptr() as i64 // arg4: (out) data table entry
         ; mov   rax, QWORD self.ldrp_load_addr as i64 //; fn to call: inject_func_ptr (LdrLoadDll)
         ; call  rax
         ; add   rsp, 0x28

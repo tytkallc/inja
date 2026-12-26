@@ -23,9 +23,7 @@ pub struct SymbolHandler<'a> {
 }
 
 impl<'a> SymbolHandler<'a> {
-    pub fn new(
-        process: &'a RemoteProcess,
-    ) -> crate::Result<Self> {
+    pub fn new(process: &'a RemoteProcess) -> crate::Result<Self> {
         DBGHELP_GLOBAL_INIT.get_or_init(|| {
             unsafe {
                 SymSetOptions(
@@ -55,10 +53,7 @@ impl<'a> SymbolHandler<'a> {
         })
     }
 
-    fn load_symbols(
-        &self,
-        module: &RemoteModule,
-    ) -> crate::Result<()> {
+    fn load_symbols(&self, module: &RemoteModule) -> crate::Result<()> {
         if self.loaded_modules.borrow().contains(&module.base_addr()) {
             return Ok(());
         }
@@ -87,7 +82,8 @@ impl<'a> SymbolHandler<'a> {
                     "SymLoadModuleExW failed for module '{}': {}",
                     module.path(),
                     err
-                ).into())
+                )
+                .into());
             }
         }
 

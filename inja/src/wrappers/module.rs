@@ -10,10 +10,7 @@ use crate::to_wide;
 use crate::wrappers::HandleWrapper;
 
 pub trait Module: HandleWrapper {
-    fn get_func_addr(
-        &self,
-        func_name: &str,
-    ) -> crate::Result<usize>;
+    fn get_func_addr(&self, func_name: &str) -> crate::Result<usize>;
 }
 
 pub struct LocalModule {
@@ -22,10 +19,7 @@ pub struct LocalModule {
 }
 
 impl Module for LocalModule {
-    fn get_func_addr(
-        &self,
-        func_name: &str,
-    ) -> crate::Result<usize> {
+    fn get_func_addr(&self, func_name: &str) -> crate::Result<usize> {
         let func_name_cstr = CString::new(func_name)?;
         let address = unsafe {
             GetProcAddress(self.hmodule, PCSTR(func_name_cstr.as_ptr() as _))
@@ -78,10 +72,7 @@ pub struct RemoteModule {
 }
 
 impl Module for RemoteModule {
-    fn get_func_addr(
-        &self,
-        func_name: &str,
-    ) -> crate::Result<usize> {
+    fn get_func_addr(&self, func_name: &str) -> crate::Result<usize> {
         let local_module = LocalModule::from_name(&self.name)?;
         let local_func_addr = local_module.get_func_addr(func_name)?;
 

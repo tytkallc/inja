@@ -66,9 +66,7 @@ impl HandleWrapper for RemoteProcess {
 }
 
 impl RemoteProcess {
-    pub fn from_name(
-        process_name: &str,
-    ) -> crate::Result<Self> {
+    pub fn from_name(process_name: &str) -> crate::Result<Self> {
         let mut snapshot = ProcessSnapshot::create()?;
 
         let found_entry = snapshot.find(|pe32| {
@@ -98,9 +96,7 @@ impl RemoteProcess {
         Ok(Self { handle, pid })
     }
 
-    pub fn get_threads(
-        &self,
-    ) -> crate::Result<Vec<RemoteThread>> {
+    pub fn get_threads(&self) -> crate::Result<Vec<RemoteThread>> {
         let snapshot = ThreadSnapshot::create()?;
         let found_threads =
             snapshot.filter(|te32| te32.th32OwnerProcessID == self.pid);
@@ -127,9 +123,7 @@ impl RemoteProcess {
         Ok(remote_threads)
     }
 
-    pub fn get_windows(
-        &self,
-    ) -> crate::Result<Vec<RemoteWindow>> {
+    pub fn get_windows(&self) -> crate::Result<Vec<RemoteWindow>> {
         let mut enum_windows_data =
             EnumWindowsData { target_pid: self.pid, windows: Vec::new() };
 
@@ -301,17 +295,12 @@ impl RemoteProcess {
         }
     }
 
-    pub fn get_process_cookie(
-        &self,
-    ) -> crate::Result<usize> {
+    pub fn get_process_cookie(&self) -> crate::Result<usize> {
         let cookie: u32 = self.query_info(ProcessCookie)?;
         Ok(cookie as usize)
     }
 
-    pub fn encode_pointer(
-        &self,
-        encoded_ptr: usize,
-    ) -> crate::Result<usize> {
+    pub fn encode_pointer(&self, encoded_ptr: usize) -> crate::Result<usize> {
         let cookie = self.get_process_cookie()?;
 
         let xored = encoded_ptr ^ cookie;
@@ -319,10 +308,7 @@ impl RemoteProcess {
         Ok(encoded)
     }
 
-    pub fn decode_pointer(
-        &self,
-        raw_ptr: usize,
-    ) -> crate::Result<usize> {
+    pub fn decode_pointer(&self, raw_ptr: usize) -> crate::Result<usize> {
         let cookie = self.get_process_cookie()?;
 
         let rotated = raw_ptr.rotate_left((cookie & 0x3F) as u32);

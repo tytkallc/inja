@@ -1,10 +1,9 @@
+use dynasmrt::{DynasmApi, DynasmLabelApi, dynasm};
 use windows::Win32::Foundation::PAPCFUNC;
 
-use dynasmrt::{DynasmApi, DynasmLabelApi, dynasm};
 use super::Executor;
 use crate::inject::{Payload, PreparedPayload};
-use crate::wrappers::RemoteProcess;
-use crate::wrappers::RemoteAllocator as _;
+use crate::wrappers::{RemoteAllocator as _, RemoteProcess};
 pub(super) struct QueueUserAPCExecutor;
 
 type PapcFunc = unsafe extern "system" fn(usize);

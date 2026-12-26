@@ -17,7 +17,10 @@ impl Drop for RemoteHook {
     fn drop(&mut self) {
         unsafe {
             if let Err(e) = UnhookWindowsHookEx(self.hook) {
-                eprintln!("UnhookWindowsHookEx failed for hook {:?}, error: {}", self.hook, e);
+                eprintln!(
+                    "UnhookWindowsHookEx failed for hook {:?}, error: {}",
+                    self.hook, e
+                );
             }
         }
     }

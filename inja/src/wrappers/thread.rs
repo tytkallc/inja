@@ -86,9 +86,7 @@ impl RemoteThread {
         Ok(())
     }
 
-    pub fn get_context(
-        &self,
-    ) -> crate::Result<Align16<CONTEXT>> {
+    pub fn get_context(&self) -> crate::Result<Align16<CONTEXT>> {
         let mut context = Align16(CONTEXT {
             ContextFlags: CONTEXT_ALL_AMD64
                 | CONTEXT_FULL_AMD64
@@ -113,10 +111,7 @@ impl RemoteThread {
         Ok(())
     }
 
-    pub fn wait_until_active(
-        &self,
-        timeout: Duration,
-    ) -> crate::Result<()> {
+    pub fn wait_until_active(&self, timeout: Duration) -> crate::Result<()> {
         let result = unsafe {
             windows::Win32::System::Threading::WaitForSingleObject(
                 self.handle,

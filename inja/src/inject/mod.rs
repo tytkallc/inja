@@ -6,12 +6,12 @@ use crate::wrappers::{AllocatedMemory, RemoteProcess};
 pub struct PreparedPayload(AllocatedMemory);
 
 mod ldr_load_dll;
-mod load_library_w;
 mod ldrp_load_dll;
+mod load_library_w;
 
 use ldr_load_dll::LdrLoadDll;
-use load_library_w::LoadLibraryW;
 use ldrp_load_dll::LdrpLoadDll;
+use load_library_w::LoadLibraryW;
 
 impl PreparedPayload {
     pub fn consume(self) -> *mut c_void {
@@ -51,7 +51,9 @@ impl InjectionMethod {
                 Box::new(LoadLibraryW::new(process, dll_path)?)
             }
             Self::LdrLoadDll => Box::new(LdrLoadDll::new(process, dll_path)?),
-            Self::LdrpLoadDll => Box::new(LdrpLoadDll::new(process, dll_path)?),
+            Self::LdrpLoadDll => {
+                Box::new(LdrpLoadDll::new(process, dll_path)?)
+            }
         };
         Ok(payload)
     }
