@@ -1,0 +1,3 @@
+[alias]
+run-inja = "run -p inja-cli --bin inja --"
+build-inja = "build -p inja-cli --bin inja"
