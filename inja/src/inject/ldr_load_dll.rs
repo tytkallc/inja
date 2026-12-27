@@ -34,7 +34,7 @@ impl LdrLoadDll {
         let dll_path_wide = to_wide(&self.dll_path);
 
         let dll_path_unicode = UNICODE_STRING {
-            Length: (self.dll_path.len() * size_of::<u16>()) as u16,
+            Length: ((dll_path_wide.len() - 1) * size_of::<u16>()) as u16,
             MaximumLength: (dll_path_wide.len() * size_of::<u16>()) as u16,
             Buffer: windows::core::PWSTR(
                 dll_path_mem_alloc.as_ptr() as *mut u16
