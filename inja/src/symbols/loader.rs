@@ -21,7 +21,7 @@ pub struct SymbolLoader {
 }
 
 impl SymbolLoader {
-    pub fn new() -> Result<Self, Box<dyn std::error::Error>> {
+    pub fn new() -> crate::Result<Self> {
         let client = Client::new();
 
         let cache_dir = dirs::data_local_dir()
@@ -43,7 +43,7 @@ impl SymbolLoader {
     fn guid_from_signature(
         &self,
         signature: &[u8; 16],
-    ) -> Result<GUID, Box<dyn std::error::Error>> {
+    ) -> crate::Result<GUID> {
         Ok(GUID::from_values(
             u32::from_le_bytes(signature[0..4].try_into()?),
             u16::from_le_bytes(signature[4..6].try_into()?),
@@ -56,7 +56,7 @@ impl SymbolLoader {
         &self,
         pdb_path: &Path,
         expected_pdb_sig: &PdbSignature,
-    ) -> Result<bool, Box<dyn std::error::Error>> {
+    ) -> crate::Result<bool> {
         let data = fs::read(pdb_path)?;
 
         if data.len() < 24 || &data[0..4] != b"RSDS" {
@@ -74,7 +74,7 @@ impl SymbolLoader {
     pub fn ensure_pdb_cached(
         &self,
         module: &RemoteModule,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    ) -> crate::Result<()> {
         let module_path_str = module.path();
         let file_data = fs::read(module_path_str)?;
         let pdb_sig = self.extract_pdb_signature(&file_data)?;
@@ -122,7 +122,7 @@ impl SymbolLoader {
     fn extract_pdb_signature(
         &self,
         module_data: &[u8],
-    ) -> Result<PdbSignature, Box<dyn std::error::Error>> {
+    ) -> crate::Result<PdbSignature> {
         let pe = PE::parse(module_data)?;
         let debug_data = pe.debug_data.ok_or("No debug data found in PE")?;
 

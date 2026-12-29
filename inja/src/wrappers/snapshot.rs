@@ -13,7 +13,7 @@ pub struct ModuleSnapshot {
 }
 
 impl ModuleSnapshot {
-    pub fn create(pid: u32) -> Result<Self, Box<dyn std::error::Error>> {
+    pub fn create(pid: u32) -> crate::Result<Self> {
         let handle = unsafe {
             CreateToolhelp32Snapshot(
                 TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32,
@@ -59,7 +59,7 @@ pub struct ThreadSnapshot {
 }
 
 impl ThreadSnapshot {
-    pub fn create() -> Result<Self, Box<dyn std::error::Error>> {
+    pub fn create() -> crate::Result<Self> {
         let handle =
             unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0)? };
         let entry = THREADENTRY32 {
@@ -101,7 +101,7 @@ pub struct ProcessSnapshot {
 }
 
 impl ProcessSnapshot {
-    pub fn create() -> Result<Self, Box<dyn std::error::Error>> {
+    pub fn create() -> crate::Result<Self> {
         let handle =
             unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)? };
         let entry = PROCESSENTRY32 {

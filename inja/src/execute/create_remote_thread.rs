@@ -3,8 +3,9 @@ use std::time::Duration;
 use windows::Win32::System::Threading::CreateRemoteThread;
 
 use super::Executor;
-use crate::payload::Payload;
-use crate::wrappers::{HandleWrapper as _, RemoteProcess, RemoteThread};
+use crate::Result;
+use crate::inject::Payload;
+use crate::wrappers::{RemoteProcess, RemoteThread};
 
 type CreateRemoteThreadFunc =
     unsafe extern "system" fn(*mut std::ffi::c_void) -> u32;
@@ -15,7 +16,7 @@ impl Executor for CreateRemoteThreadExecutor {
     fn execute(
         remote_process: &mut RemoteProcess,
         payload: Box<dyn Payload>,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    ) -> Result<()> {
         let prepared_payload = payload.prepare(remote_process)?;
         let injecton_func: CreateRemoteThreadFunc =
             unsafe { std::mem::transmute(prepared_payload.consume()) };

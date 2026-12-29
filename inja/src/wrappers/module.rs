@@ -6,14 +6,10 @@ use windows::Win32::System::LibraryLoader::{
 };
 use windows::core::{PCSTR, PCWSTR};
 
-use crate::utils::to_wide;
-use crate::wrappers::HandleWrapper;
+use crate::to_wide;
 
-pub trait Module: HandleWrapper {
-    fn get_func_addr(
-        &self,
-        func_name: &str,
-    ) -> Result<usize, Box<dyn std::error::Error>>;
+pub trait Module {
+    fn get_func_addr(&self, func_name: &str) -> crate::Result<usize>;
 }
 
 pub struct LocalModule {
@@ -22,10 +18,7 @@ pub struct LocalModule {
 }
 
 impl Module for LocalModule {
-    fn get_func_addr(
-        &self,
-        func_name: &str,
-    ) -> Result<usize, Box<dyn std::error::Error>> {
+    fn get_func_addr(&self, func_name: &str) -> crate::Result<usize> {
         let func_name_cstr = CString::new(func_name)?;
         let address = unsafe {
             GetProcAddress(self.hmodule, PCSTR(func_name_cstr.as_ptr() as _))
@@ -43,25 +36,17 @@ impl From<HMODULE> for LocalModule {
     }
 }
 
-impl HandleWrapper for LocalModule {
-    type HandleType = HMODULE;
-
-    fn handle(&self) -> Self::HandleType {
-        self.hmodule
-    }
-
-    fn handle_mut(&mut self) -> &mut Self::HandleType {
-        &mut self.hmodule
-    }
-}
-
 impl LocalModule {
-    pub fn from_name(name: &str) -> Result<Self, Box<dyn std::error::Error>> {
+    pub fn from_name(name: &str) -> crate::Result<Self> {
         let wide_name = to_wide(name);
         let hmodule =
             unsafe { GetModuleHandleW(PCWSTR(wide_name.as_ptr())) }?;
 
         Ok(LocalModule { hmodule, base_addr: hmodule.0 as usize })
+    }
+
+    pub fn hmodule(&self) -> HMODULE {
+        self.hmodule
     }
 
     pub fn base_addr(&self) -> usize {
@@ -78,28 +63,13 @@ pub struct RemoteModule {
 }
 
 impl Module for RemoteModule {
-    fn get_func_addr(
-        &self,
-        func_name: &str,
-    ) -> Result<usize, Box<dyn std::error::Error>> {
+    fn get_func_addr(&self, func_name: &str) -> crate::Result<usize> {
         let local_module = LocalModule::from_name(&self.name)?;
         let local_func_addr = local_module.get_func_addr(func_name)?;
 
         let offset = local_func_addr.wrapping_sub(local_module.base_addr());
 
         Ok(self.base_addr.wrapping_add(offset))
-    }
-}
-
-impl HandleWrapper for RemoteModule {
-    type HandleType = HMODULE;
-
-    fn handle(&self) -> Self::HandleType {
-        self.hmodule
-    }
-
-    fn handle_mut(&mut self) -> &mut Self::HandleType {
-        &mut self.hmodule
     }
 }
 

@@ -2,20 +2,19 @@ use std::ffi::c_void;
 use std::mem::offset_of;
 
 use dynasmrt::{DynasmApi, DynasmLabelApi, dynasm};
-use windows::Wdk::System::Threading::ProcessBasicInformation;
 use windows::Win32::Foundation::EXCEPTION_GUARD_PAGE;
 use windows::Win32::System::Diagnostics::Debug::EXCEPTION_CONTINUE_EXECUTION;
 use windows::Win32::System::Kernel::LIST_ENTRY;
 use windows::Win32::System::Memory::{
     PAGE_EXECUTE_READ, PAGE_GUARD, PAGE_READWRITE,
 };
-use windows::Win32::System::Threading::PROCESS_BASIC_INFORMATION;
 
-use crate::executor::Executor;
-use crate::payload::{Payload, PreparedPayload};
+use crate::Result;
+use crate::execute::Executor;
+use crate::inject::{Payload, PreparedPayload};
 use crate::symbols::SymbolHandler;
 use crate::wrappers::{
-    CrossProcessFlags, Module, Peb, RemoteAllocator as _, RemoteProcess,
+    Module, Peb, RemoteAllocator as _, RemoteProcess,
     RtlVectoredExceptionEntry, RtlVectoredHandlerList,
 };
 
@@ -25,7 +24,7 @@ impl Executor for FakeVeh {
     fn execute(
         remote_process: &mut RemoteProcess,
         payload: Box<dyn Payload>,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    ) -> Result<()> {
         let symbol_handler = SymbolHandler::new(remote_process)?;
         let remote_module = remote_process.get_module("ntdll.dll")?;
         let veh_list_addr = symbol_handler
@@ -34,8 +33,6 @@ impl Executor for FakeVeh {
         // so borrow checker doesn't bark
         // i know how this looks, i know...
         drop(symbol_handler);
-
-        let was_using_veh = remote_process.is_using_veh()?;
 
         // Read the VEH list head structure
         let vectored_list: RtlVectoredHandlerList = unsafe {
@@ -63,8 +60,9 @@ impl Executor for FakeVeh {
         let shellcode_ptr = remote_process.alloc(stub.len(), true)?;
         shellcode_ptr.write(&stub)?;
 
+        let security_cookie = remote_process.cookie()?;
         let encoded_shellcode =
-            remote_process.encode_pointer(shellcode_ptr.as_ptr() as usize)?;
+            security_cookie.encode(shellcode_ptr.as_ptr() as usize)?;
 
         let fake_veh = RtlVectoredExceptionEntry {
             list: LIST_ENTRY {
@@ -140,22 +138,12 @@ impl Executor for FakeVeh {
             }?;
         }
 
-        if !was_using_veh {
-            let pbi = remote_process
-                .query_info::<PROCESS_BASIC_INFORMATION>(
-                    ProcessBasicInformation,
-                )?;
-            let mut peb: Peb = unsafe {
-                remote_process
-                    .read_struct(pbi.PebBaseAddress as *const c_void)?
-            };
+        let mut peb = remote_process.peb()?;
+        if !peb.using_veh() {
+            peb.set_using_veh(true);
 
-            unsafe {
-                peb.cross_process_flags_union
-                    .flags
-                    .insert(CrossProcessFlags::PROCESS_USING_VEH);
-            }
-
+            // don't write whole Peb, only the flags
+            let pbi = remote_process.pbi()?;
             let cross_flags_addr = (pbi.PebBaseAddress as usize
                 + offset_of!(Peb, cross_process_flags_union))
                 as *mut c_void;
@@ -189,7 +177,7 @@ fn build_shcode(
     payload: PreparedPayload,
     fake_entry_addr: u64,
     list_head_addr: u64,
-) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+) -> Result<crate::Shellcode> {
     let mut ops: dynasmrt::Assembler<dynasmrt::x64::X64Relocation> =
         dynasmrt::x64::Assembler::new()?;
 

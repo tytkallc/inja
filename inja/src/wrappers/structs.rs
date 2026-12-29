@@ -182,6 +182,21 @@ pub struct Peb {
     pub nt_global_flag2: u32,
 }
 
+impl Peb {
+    pub fn using_veh(&self) -> bool {
+        let cross_flags = unsafe { self.cross_process_flags_union.flags };
+        cross_flags.contains(CrossProcessFlags::PROCESS_USING_VEH)
+    }
+
+    pub fn set_using_veh(&mut self, value: bool) {
+        unsafe {
+            self.cross_process_flags_union
+                .flags
+                .set(CrossProcessFlags::PROCESS_USING_VEH, value);
+        }
+    }
+}
+
 // VEH
 #[repr(C)]
 #[derive(Debug)]

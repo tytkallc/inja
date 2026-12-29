@@ -33,8 +33,10 @@ windows = {workspace = true, features = [
 "Win32_UI_Input_KeyboardAndMouse",
 "Wdk_Foundation",
 "Wdk_System_Threading",
-"Wdk_System_SystemServices"
+"Wdk_System_SystemServices",
+"Win32_System_WindowsProgramming",
 ]}
+thiserror = "2.0.24"
 
 [package.metadata.winresource]
 CompanyName = "tytkallc"

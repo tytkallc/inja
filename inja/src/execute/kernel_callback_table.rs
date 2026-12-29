@@ -7,11 +7,9 @@ use windows::Win32::System::Threading::PROCESS_BASIC_INFORMATION;
 use windows::Win32::UI::WindowsAndMessaging::WM_COPYDATA;
 
 use super::Executor;
-use crate::payload::Payload;
-use crate::utils::to_wide;
-use crate::wrappers::{
-    HandleWrapper as _, Peb, RemoteAllocator as _, RemoteProcess,
-};
+use crate::inject::Payload;
+use crate::to_wide;
+use crate::wrappers::{Peb, RemoteAllocator as _, RemoteProcess};
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -153,7 +151,7 @@ impl Executor for KernelCallbackTableExecutor {
     fn execute(
         remote_process: &mut RemoteProcess,
         payload: Box<dyn Payload>,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    ) -> crate::Result<()> {
         let pbi = remote_process.query_info::<PROCESS_BASIC_INFORMATION>(
             ProcessBasicInformation,
         )?;
@@ -194,7 +192,7 @@ impl Executor for KernelCallbackTableExecutor {
         for window in &windows {
             window.send_msg(
                 WM_COPYDATA,
-                Some(WPARAM(window.handle().0 as usize)),
+                Some(WPARAM(window.hwnd().0 as usize)),
                 Some(LPARAM(&cds as *const _ as isize)),
             );
             std::thread::sleep(std::time::Duration::from_millis(10));

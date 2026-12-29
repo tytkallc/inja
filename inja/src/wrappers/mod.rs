@@ -13,10 +13,3 @@ pub use snapshot::{ModuleSnapshot, ProcessSnapshot, ThreadSnapshot};
 pub use structs::*;
 pub use thread::RemoteThread;
 pub use window::Hook;
-
-pub trait HandleWrapper {
-    type HandleType;
-
-    fn handle(&self) -> Self::HandleType;
-    fn handle_mut(&mut self) -> &mut Self::HandleType;
-}
