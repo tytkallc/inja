@@ -99,7 +99,7 @@ impl LdrpLoadDll {
         ; mov rdx, QWORD  search_ctx_alloc.as_ptr() as i64        // arg2: search ctx
         ; mov r8, 0 // arg3: load ctx flags
         ; mov r9, QWORD ldr_data_table_entry_ptr_alloc.as_ptr() as i64 // arg4: (out) data table entry
-        ; mov   rax, QWORD self.ldrp_load_addr as i64 //; fn to call: inject_func_ptr (LdrLoadDll)
+        ; mov   rax, QWORD self.ldrp_load_addr as i64 //; fn to call: inject_func_ptr (LdrpLoadDll)
         ; call  rax
         ; add   rsp, 0x28
 

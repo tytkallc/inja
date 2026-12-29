@@ -82,8 +82,9 @@ fn build_shellcode(
     // atomically check if [->load_check] is equal al (NOT_LOADED), if yes replace it with dl (LOADED) there
     ; lock cmpxchg BYTE [->load_check], dl
     ; jne ->already_loaded // [->load_check] != NOT_LOADED already (dll was loaded), return
-    // [->load_check] != NOT_LOADED
 
+    //// [->load_check] == NOT_LOADED
+    
     ; mov   rax, QWORD payload.consume() as i64 // payload call
     ; call  rax
 
