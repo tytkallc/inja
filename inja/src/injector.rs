@@ -1,5 +1,7 @@
 use std::path::Path;
 
+use log::debug;
+
 use crate::execute::ExecMethod;
 use crate::inject::InjectionMethod;
 use crate::wrappers::RemoteProcess;
@@ -27,7 +29,7 @@ impl Injector {
 
         let payload = injection.payload(&mut self.process, dll_path)?;
 
-        println!("target process PID: {}", self.process.pid());
+        debug!("target process PID: {}", self.process.pid());
 
         execution.execute(&mut self.process, payload)?;
         Ok(())

@@ -1,6 +1,7 @@
 use std::thread::sleep;
 
 use dynasmrt::{DynasmApi, DynasmLabelApi, dynasm};
+use log::debug;
 use windows::Win32::Foundation::WPARAM;
 use windows::Win32::UI::Input::KeyboardAndMouse::VK_SPACE;
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -19,7 +20,7 @@ impl Executor for SetWindowsHookExExecutor {
         payload: Box<dyn Payload>,
     ) -> crate::Result<()> {
         let windows = remote_process.get_windows()?;
-        println!("Found {} windows in target process", windows.len());
+        debug!("Found {} windows in target process", windows.len());
 
         let prepared_payload = payload.prepare(remote_process)?;
         let shellcode = build_shellcode(prepared_payload)?;
@@ -39,7 +40,7 @@ impl Executor for SetWindowsHookExExecutor {
                 Some(&module),
             );
             if hook.is_err() {
-                println!(
+                debug!(
                     "Failed to install hook on window {:?} (thread id: {}): {:?}",
                     window.hwnd(),
                     window.tid(),
@@ -48,7 +49,7 @@ impl Executor for SetWindowsHookExExecutor {
                 continue;
             }
 
-            println!(
+            debug!(
                 "Installed hook on window {:?} (thread id: {})",
                 window.hwnd(),
                 window.tid()
@@ -84,7 +85,7 @@ fn build_shellcode(
     ; jne ->already_loaded // [->load_check] != NOT_LOADED already (dll was loaded), return
 
     //// [->load_check] == NOT_LOADED
-    
+
     ; mov   rax, QWORD payload.consume() as i64 // payload call
     ; call  rax
 

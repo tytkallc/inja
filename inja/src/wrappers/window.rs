@@ -1,3 +1,4 @@
+use log::warn;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{
     GetWindowThreadProcessId, HHOOK, IsWindowVisible, SendMessageW,
@@ -17,7 +18,7 @@ impl Drop for RemoteHook {
     fn drop(&mut self) {
         unsafe {
             if let Err(e) = UnhookWindowsHookEx(self.hook) {
-                eprintln!(
+                warn!(
                     "UnhookWindowsHookEx failed for hook {:?}, error: {}",
                     self.hook, e
                 );

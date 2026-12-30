@@ -38,6 +38,7 @@ windows = {workspace = true, features = [
 "Win32_System_WindowsProgramming",
 ]}
 thiserror = "2.0.24"
+log = "0.4"
 
 [package.metadata.winresource]
 CompanyName = "tytkallc"
