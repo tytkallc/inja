@@ -5,6 +5,7 @@ use std::str::FromStr;
 use clap::{Parser, ValueEnum};
 use clap_verbosity_flag::{InfoLevel, Verbosity};
 use inja::{ExecMethod, InjectionMethod, Injector};
+use log::info;
 
 #[derive(Parser, Debug)]
 struct Args {
@@ -114,7 +115,7 @@ fn main() {
         }
     };
 
-    println!(
+    info!(
         "Injecting {} into {} using injection: {} and execution: {}",
         absolute_dll_path.display(),
         args.process_name,
@@ -131,5 +132,5 @@ fn main() {
         exit(1);
     }
 
-    println!("Injection trigger sent successfully.");
+    info!("Injection trigger sent successfully.");
 }

@@ -114,6 +114,9 @@ fn build_shcode(
     );
 
     let buf = ops.finalize().unwrap();
-    trace!("{:#04X?}, length: {}", buf.to_vec(), buf.to_vec().len());
+    
+    let hex: Vec<String> = buf.iter().map(|b| format!("{b:#04X}")).collect();
+    trace!("[{}], length: {}", hex.join(", "), buf.len());
+    
     Ok(buf.to_vec())
 }
