@@ -1,4 +1,5 @@
 use dynasmrt::{DynasmApi, DynasmLabelApi, dynasm};
+use log::debug;
 
 use super::Executor;
 use crate::inject::{Payload, PreparedPayload};
@@ -14,7 +15,7 @@ impl Executor for QueueUserAPCExecutor {
     ) -> crate::Result<()> {
         // 1. get & enumerate threads of remote proc
         let threads = remote_process.get_threads()?;
-        println!("Found {} threads", threads.len());
+        debug!("Found {} threads", threads.len());
 
         // 2.1 cast shellcode to fn pointer
         let prepared_payload = payload.prepare(remote_process)?;
@@ -26,7 +27,7 @@ impl Executor for QueueUserAPCExecutor {
         let p_thread_start_func: PapcFunc =
             unsafe { std::mem::transmute(shellcode_alloc.as_ptr()) };
 
-        println!(
+        debug!(
             "Created thread start function pointer: {p_thread_start_func:p}"
         );
 

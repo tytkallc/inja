@@ -1,4 +1,5 @@
 use dynasmrt::{DynasmApi, dynasm};
+use log::{debug, trace};
 
 use super::Executor;
 use crate::inject::{Payload, PreparedPayload};
@@ -12,7 +13,7 @@ impl Executor for ThreadHijackExecutor {
         payload: Box<dyn Payload>,
     ) -> crate::Result<()> {
         let mut threads = remote_process.get_threads()?; // todo: look for a better thread
-        println!("Found {} threads", threads.len());
+        debug!("Found {} threads", threads.len());
         let mut remote_thread = threads.pop().ok_or("No threads found")?;
         remote_thread.suspend()?;
 
@@ -113,6 +114,6 @@ fn build_shcode(
     );
 
     let buf = ops.finalize().unwrap();
-    println!("{:#04X?}, length: {}", buf.to_vec(), buf.to_vec().len());
+    trace!("{:#04X?}, length: {}", buf.to_vec(), buf.to_vec().len());
     Ok(buf.to_vec())
 }

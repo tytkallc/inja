@@ -2,6 +2,7 @@ use std::ffi::c_void;
 use std::mem::offset_of;
 
 use dynasmrt::{DynasmApi, DynasmLabelApi, dynasm};
+use log::debug;
 use windows::Win32::Foundation::EXCEPTION_GUARD_PAGE;
 use windows::Win32::System::Diagnostics::Debug::EXCEPTION_CONTINUE_EXECUTION;
 use windows::Win32::System::Kernel::LIST_ENTRY;
@@ -99,7 +100,7 @@ impl Executor for FakeVeh {
         // if the list is not empty (old_first_entry != list_head)
         // then update old_first_entry.Blink to point to our fake entry
         if old_first_entry_ptr as usize != list_head_addr {
-            println!(
+            debug!(
                 "[*] Original VEH List is not empty, updating old first entry's Blink"
             );
 

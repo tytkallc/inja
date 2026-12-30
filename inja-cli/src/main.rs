@@ -3,6 +3,7 @@ use std::process::exit;
 use std::str::FromStr;
 
 use clap::{Parser, ValueEnum};
+use clap_verbosity_flag::{InfoLevel, Verbosity};
 use inja::{ExecMethod, InjectionMethod, Injector};
 
 #[derive(Parser, Debug)]
@@ -25,6 +26,9 @@ struct Args {
         default_value_t = ExecArg::CreateRemoteThread,
     )]
     execution_method: ExecArg,
+
+    #[command(flatten)]
+    verbose: Verbosity<InfoLevel>,
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum, strum::Display)]
@@ -84,6 +88,11 @@ impl TryFrom<ExecArg> for ExecMethod {
 fn main() {
     let args = Args::parse();
 
+    env_logger::Builder::new()
+        .filter_level(args.verbose.log_level_filter())
+        .parse_default_env() // makes RUST_LOG override argument
+        .init();
+
     let absolute_dll_path = match args.dll_path.canonicalize() {
         Ok(path) => path,
         Err(e) => {
@@ -118,9 +127,9 @@ fn main() {
         args.injection_method.try_into().unwrap(),
         args.execution_method.try_into().unwrap(),
     ) {
-        eprintln!("Injection failed: {e}");
+        eprintln!("Injection trigger failed: {e}");
         exit(1);
     }
 
-    println!("Injection successful (or trigger sent).");
+    println!("Injection trigger sent successfully.");
 }

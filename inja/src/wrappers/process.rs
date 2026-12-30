@@ -2,6 +2,7 @@ use std::ffi::{CStr, OsString, c_void};
 use std::mem::MaybeUninit;
 use std::os::windows::ffi::OsStringExt as _;
 
+use log::warn;
 use windows::Wdk::System::Threading::{
     NtQueryInformationProcess, PROCESSINFOCLASS, ProcessBasicInformation,
     ProcessCookie,
@@ -97,7 +98,7 @@ impl RemoteProcess {
                     Err(e) => {
                         // Log the error for debugging, but don't stop the
                         // collection
-                        eprintln!(
+                        warn!(
                             "Warning: Failed to open thread {}: {}",
                             te32.th32ThreadID, e
                         );

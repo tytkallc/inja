@@ -3,6 +3,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use goblin::pe::PE;
+use log::debug;
 use reqwest::blocking::Client;
 use windows::core::GUID;
 
@@ -31,7 +32,7 @@ impl SymbolLoader {
             });
 
         fs::create_dir_all(&cache_dir)?;
-        println!("Using symbol cache directory: {}", cache_dir.display());
+        debug!("Using symbol cache directory: {}", cache_dir.display());
 
         Ok(Self { client, cache_dir })
     }

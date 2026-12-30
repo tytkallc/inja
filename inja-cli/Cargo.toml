@@ -18,6 +18,9 @@ clap = { version = "4.5", features = ["derive"] }
 strum = { version = "0.28", features = ["derive"] }
 inja = { path = "../inja" }
 anyhow = "1"
+log = "0.4"
+env_logger = "0.11"
+clap-verbosity-flag = "3"
 
 [build-dependencies]
 winresource = "0.1"
